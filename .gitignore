@@ -1,6 +1,10 @@
-/CLAUDE.md
-
-.claude/settings.local.json
+# AI assistant instruction files (kept locally, not on GitHub)
+CLAUDE.md
+HANDOFF.md
+.claude/
+# ...except the copies kept with the Altium project
+!PCB/FPGA_Project/Config/CLAUDE.md
+!PCB/FPGA_Project/Config/HANDOFF.md
 
 # Altium: generated files, local history and logs
 History/
