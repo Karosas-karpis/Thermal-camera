@@ -66,8 +66,89 @@ Change: COM7 -> YUV (0x10), TSLB bit 3 for byte order, keep Y byte only.
 To actually save BRAM: store 6-bit Y and compute edges at display time (~-6 BRAM36), or 4-bit Y
 (~12 BRAM36, visibly posterized). Not needed while ~19 BRAM36 are free.
 
+## Frame-rate matching (thermal vs. OV7670)
+
+Today: thermal runs ~12.5 FPS (`FRAME_RATE_DIV = 2` in `top_fusion.v`; MI48 base ~25 FPS; DIV 1
+made the MI48 stop releasing frames, so 12.5 is the practical max). The OV7670 free-runs at its
+own rate (~30 FPS at QVGA, `CLKRC = 0x80`, no prescaler), so the optical frame is rewritten 2-3x
+per thermal frame and the single-buffered `optical_frame_ram` can tear.
+
+Two steps, use both:
+1. **Slow the sensor** - set the CLKRC prescaler (`ov7670_reg.v` step 3: `0x11`, bits [5:0] =
+   divide-1). /2 -> ~15 FPS, /3 -> ~10 FPS. Side benefits: longer max exposure in low light,
+   slower PCLK on the jumper wires (fewer glitches), less BRAM write traffic. The OV7670 has no
+   frame-sync input, so this alone can only get close, not lock, and it drifts.
+2. **Lock by gating capture** (the actual lock): the `ov7670` module already has an `enable`
+   input. Arm it from the thermal side - after each thermal `frame_done`, let exactly one OV
+   frame through (enable at the next VSYNC rise, drop it after the last row), then hold. Result:
+   one optical frame per thermal frame, no drift, and the optical RAM is static between captures,
+   so no tearing while the display reads it. Costs a few FFs plus a CDC (pclk <-> 100 MHz) for the
+   arm/done handshake, 2-FF synchronizers are enough.
+
+Expected result: both at ~12.5 FPS, paired frames, the 1-frame latency between them constant.
+Remaining mismatch is the up-to-one-OV-frame (~65-100 ms) phase offset; fine for a static or
+slow scene, and fusion alignment already assumes that.
+
+## Single config file (recommended)
+
+Yes, easy. Create `fusion_v/src/fusion_config.vh` with `` `define `` / `localparam` values and
+`` `include "fusion_config.vh" `` it from the modules. One place for everything you tune:
+
+| Group | Values to move into the file |
+|---|---|
+| Thermal | `FRAME_RATE_DIV`, `SPI_SCLK_HALF`, `SPI_LEAD_WORDS`, `TEMPORAL_STRENGTH`, filter k range, motion thresholds (2 K / 5 K) |
+| OV7670 | `CLKRC` divider, RGB565/555 default, YUV vs RGB, output window (HSTART/HSTOP/VSTART/VSTOP), `WIDTH`/`HEIGHT` |
+| Fusion | `OFF_X_INIT`, `OFF_Y_INIT`, `SCALE_INIT`, `THR_INIT`, `HOT_LEVEL`, `OPT_DELAY` |
+| Markers | marker on/off, size, colour, show-min |
+| Sync | gated-capture on/off |
+
+Notes: Vivado needs the file added with type *Verilog Header* and the folder on the include path
+(add it in `scripts/create_project.tcl`); a change then needs a re-synthesis, not a source edit
+in six files. Compile-time values only - run-time tweaks (k, thresholds) stay on switches, but
+the file can hold their defaults. `OV7670` register values that are *derived* from the config
+(e.g. window/resolution) are best computed in the header with expressions so they can't go out
+of sync with `WIDTH`/`HEIGHT`.
+
+## Hot-spot marker
+
+Currently `frame_min`/`frame_max` are tracked (`thermal_filter.v`, range 230-800 K) and feed the
+palette scaling (`t_max` in `fusion_view`), but the **location** of the max is not kept.
+
+Plan:
+1. In `thermal_filter.v`, when `next_w > run_max` also latch `addr_w` into `run_max_addr`
+   (13 bits); latch to `max_addr` on `frame_done` next to `frame_max`. Optionally the same for the
+   min (cold marker). ~30 FFs, no BRAM.
+2. Convert address -> (x, y): `x = addr % 80`, `y = addr / 80` (computed once per frame; a small
+   counter or a divide-by-multiply, not timing critical).
+3. In `fusion_view.v`, draw a crosshair or small box at the matching display position. Thermal
+   views scale 80x62 to 640x480 (8x). Optical+hot views must apply the same offset/scale as
+   `fusion_cal` (`OFF_X`, `OFF_Y`, `SCALE`) so the marker lands on the hot object in the optical
+   picture. Draw it as a last-stage overwrite on the pixel colour (inverse/white with a dark
+   outline so it shows on any palette).
+4. Stabilise it: the max of noisy data jumps between pixels frame to frame. Fixes: use the filtered
+   value (already the case), require the new max to beat the old position by a hysteresis
+   (e.g. > 0.3 K) before moving, or take the peak of a 3x3 mean. Without this the marker flickers.
+5. Optional: print the max temperature as numbers (needs a small font ROM, ~1 BRAM18 or LUT ROM,
+   and digit logic) or show it on the 7-segment display - the cheapest option on the Basys3.
+   `uart_dump` could also send `max_addr` / `frame_max` for logging.
+
+## Status
+- **Done (untested on hardware, not synthesized - no Vivado here):** `fusion_v/src/fusion_config.vh`
+  holds the frame-rate, SPI, filter, camera, alignment and colour-range constants; modules read
+  them via `` `include "fusion_config.vh" ``; `create_project.tcl` adds it as a Verilog Header.
+- **Done (same caveat):** both cameras at 12.5 FPS. Thermal = `CFG_FRAME_RATE_DIV 2` (unchanged).
+  Optical = CLKRC /2 (~15.6 FPS, `CFG_CAM_CLKRC_DIV`) + `CFG_CAM_FRAME_LOCK 1`, which captures exactly
+  one optical frame per accepted thermal frame (`ov7670.v`, request toggle from `top_fusion.v`).
+  Set `CFG_CAM_FRAME_LOCK 0` to go back to free-running capture.
+- Alternative not used: XCLK 10 MHz with no prescaler gives 12.5 FPS directly, but needs the
+  `cam_xclk` clock IP regenerated and 10 MHz is the OV7670's minimum XCLK.
+- **Marker: still to do** (section above).
+
 ## Suggested order
 1. Noise measurement via `uart_dump`.
-2. Adaptive k + 20-bit words in `thermal_filter.v` / `thermal_frame_ram.v`.
-3. (Optional) YUV capture for cleaner luma.
-4. (Optional) CIF 352x288 + recalibration.
+2. ~~`fusion_config.vh`~~ done.
+3. Hot-spot marker (location latch + overlay, with hysteresis).
+4. ~~Frame-rate lock~~ done (verify on the board: both LEDs/frames steady, no tearing).
+5. Adaptive k + 20-bit words in `thermal_filter.v` / `thermal_frame_ram.v`.
+6. (Optional) YUV capture for cleaner luma.
+7. (Optional) CIF 352x288 + recalibration.

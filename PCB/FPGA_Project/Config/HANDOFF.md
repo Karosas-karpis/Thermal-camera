@@ -1,62 +1,43 @@
-# Project status (2026-11-26)
+# Project status (2026-11-30)
 
 Short summary of where the PCB stands. Details: `PCB/FPGA_Project/Config/REQUIREMENTS.md` (decisions), `PCB/FPGA_Project/Config/connections.md` (nets and pins), `PCB/FPGA_Project/Config/NEXT_STEPS.md` (checklist).
 
 ## Project
-- Thermal (MI48 / Thermal-44) + optical (OV7670) fusion camera with VGA output. The Verilog runs on a Basys3 today (`fusion_v/`, 100 MHz `clk`). This PCB moves it to an Efinix Trion T20Q144 (LQFP-144).
-- Low cost, hand assembly (0603, SOP/QFP; one 1.0 mm BGA with hot air), parts from DigiKey, no Analog Devices/Maxim/LTC.
-- Altium project in `PCB/FPGA_Project/`. Drawn: TOP, FPGA, Config_prog, Memory, Power. Empty: Cameras, Video, UI_Control.
+- Thermal (MI48 / Thermal-44) + optical (OV7670) fusion camera with VGA output. The Verilog runs on a Basys3 today (`Test_v/` is the reference, 100 MHz `clk`). This PCB moves it to a Lattice ECP5 LFE5U-25F-6TG144C (TQFP-144).
+- Low cost, hand assembly (0603, SOP/QFP; one 1.0 mm BGA with hot air, flux only), parts from DigiKey (FPGA from Mouser), no Analog Devices/Maxim/LTC.
+- Altium project in `PCB/FPGA_Project/`. Drawn for the old T20 and needing changes: FPGA, Config_prog, Memory, Power. Empty: TOP, Cameras, Video, UI_Control.
 
 ## Decisions
 | Item | Decision |
 |---|---|
-| FPGA | Trion T20Q144 (symbol T20Q144I4; C3/C4/I3/I4 share the pinout). Not Titanium: BGA only, expensive, not needed. |
-| Rails | VCC 1.2 V, all VCCIO 3.3 V. 1.2 V must come up before 3.3 V. |
-| Power | USB-C power only, no PD. Two TLV62569PDDCR bucks from 5 V; the 3.3 V one is enabled by the 1.2 V one's PG. |
-| Config flash | W25Q32JVSNIM (SOIC-8), SPI Active x1, CBUS[2:0] = 111 via pull-ups |
-| Reset | APX811-31UG-7 supervisor on CRESET_N, button on MR |
-| CDONE LED | +3V3, 1 k, LED, CDONE: on while configuring (CDONE is open drain, low until done) |
-| External memory | One HyperRAM W956A8MBYA5I (3.0 V A version), 8 MB, TFBGA-24 1.0 mm. Replaces 2x ESP-PSRAM64H. Target 640x480 RGB565 (~55 MB/s), triple buffering. |
-| HyperRAM controller | Own Verilog; the Efinix core is Titanium/Topaz only. See REQUIREMENTS.md 2b. |
+| FPGA | LFE5U-25F-6TG144C (2026-11-30), replacing the Efinix T20Q144. Test_v fits in block RAM (49-51 of 56 EBR without `uart_dump`); run-time I/O delays for HyperRAM read training; open-source tools. Fallback: LFE5U-12F from DigiKey (HyperRAM then required). |
+| Rails | VCC 1.1 V, VCCAUX 2.5 V, all VCCIO 3.3 V. 3.3 V before or with 1.1 V and 2.5 V. |
+| Power | USB-C (power + USB 2.0 data). TLV62569 3.3 V starts first; its PG enables the 1.1 V TLV62569 (R1 82 k). TLV75525PDBVR 2.5 V LDO from 3.3 V, 120 Ω bead to VCCAUX. |
+| Config | W25Q32JVSNIM, Master SPI (CFG[2:0] = 010), x1 or dual. PROGRAMN button, INITN and DONE pull-ups, DONE LED. No supervisor. |
+| Programming | On-board FT231XS-R (Mouser) on the USB-C: UART + bit-banged JTAG, `openFPGALoader -b ulx3s`. 2x3 JTAG header for an external adapter. |
+| External memory | One HyperRAM W956A8MBYA5I (3.0 V A version), 8 MB, TFBGA-24 1.0 mm, all pins in bank 2, RWDS on DQS pin 95. Routed on the first board, fitted after the block-RAM bring-up. |
+| HyperRAM controller | Own Verilog (no ECP5 vendor IP), LiteX `hyperbus.py` as reference. 25 MHz oversampled, then 50 MHz DDR, then 100 MHz with read training. |
+| UART control | Hardware on this board (FT231XS). Firmware later: command parser + register file instead of switches, up to 3 Mbaud. |
 | Later | DDR3 + HDMI on a small BGA FPGA, only if this board works |
 
-## HyperRAM wiring (drawn and checked)
-| FPGA pin | Port | RAM ball |
-|---|---|---|
-| 109, 110, 111 | PS_D0-2 | DQ0-2 |
-| 112 | HR_RWDS | RWDS |
-| 113 | PS_D3 | DQ3 |
-| 114 | PS_SCLK, 33 Ω, net SCLK | CK |
-| 115 | PS_CS_N (+10 k pull-up) | CS# |
-| 116-119 | PS_D4-7 | DQ4-7 |
-| 106 | RESET_MEM | RESET# (internal pull-up) |
-
-CK# and RFU balls open. 100 nF at VCC and both VCCQ + 4.7 µF. Layout: ENIG, NSMD 0.35-0.40 mm pads, check the A1 corner, DQ/RWDS matched within ~5 mm.
-
-## Controller plan (not written yet)
-- Trion DDIO set in Interface Designer; RTL sees HI/LO bits per pin.
-- Writes on the 100 MHz clock (5 ns DDIO step = 90° of a 50 MHz CK).
-- Reads: DDIO capture on a phase-shifted 100 MHz PLL clock, sample chosen by RWDS toggles. Phase found once at bring-up with a built-in memtest.
-- Fixed latency (CR0[3]); bursts under tCSM = 4 µs (~400 B at 50 MHz, one RGB565 line = 4 bursts). 150 µs start-up wait.
-- Bring-up at 25 MHz CK, then 50 MHz (~85 MB/s usable).
-- valid/ready interface, burst DMA frame buffer, SDC I/O constraints.
-- Files: `hyperram_phy.v`, `hyperram_ctrl.v`, `hyperram_memtest.v`, testbench with a behavioural RAM model (delay/skew sweep), in a new folder such as `fusion_t20/hyperram/`. Simulator not chosen (Icarus or Vivado xsim).
+## Fixed pins
+Oscillator 69, OV7670 `pclk` 128, HyperRAM RWDS 95 (rest of the HyperRAM on 88-94, 97-99, 102), flash 46/47/49/54, configuration 55-59/62, JTAG 60/61/63/64. Pools for the rest: connections.md section 5.
 
 ## Open schematic work
 Full list in NEXT_STEPS.md. Main items:
-1. Power sheet: pull-up/divider on `PG_+1V2`, 6.8 pF on U2, `+3V3` as a power port, input protection, USB-C connector.
-2. PLL filter caps C28-C33 are on `+1V2` instead of the bead outputs. FB1-3 are placeholder inductors; use real ferrite beads.
-3. Pin 108: power port text " GND" (leading space) makes a separate net.
-4. TOP sheet: entries and wires for `HR_RWDS` and `RESET_MEM`.
-5. Start-up pins: TEST_N, NSTATUS, CDONE test point, JTAG pull-ups (check TCK in AN006), REF_RES.
-6. Clock: oscillator to a PLLIN pin. 25 MHz + PLL suggested, not decided.
-7. Cameras, Video, UI sheets.
-8. Before layout: annotate everything, validate, check pins against the Q144 pinout file, bank 4 at 3.3 V, exposed pad.
-9. Check DigiKey stock of W956A8MBYA5I and what the "L4" T20 grade means.
+1. New FPGA symbol split by bank, footprint check, delete T20 parts.
+2. FPGA sheet decoupling and VCCAUX bead; oscillator on 69.
+3. Config sheet: CFG straps, PROGRAMN, INITN, DONE, flash on bank 8 pins, JTAG pull-ups, FT231XS, 2x3 JTAG header.
+4. Memory sheet: `PS_*` to `HR_*`, reconnect to bank 2.
+5. Power sheet: 1.1 V, reversed sequencing, 2.5 V LDO, plus USB-C with data lines and ESD, protection, `+3V3` power port, 6.8 pF on U2.
+6. Cameras, Video, UI, TOP.
+7. Before layout: annotate, validate, check pins against FPGA-SC-02033, exposed pad.
+8. Buy the 25F (Mouser) or the 12F (DigiKey) and the FT231XS-R (Mouser); check HyperRAM stock.
 
 ## Porting notes
-- `clk` is 100 MHz on the Basys3; `cam_xclk` is a Xilinx clocking wizard and becomes a Trion PLL.
-- Build the design for the T20 in Efinity early: timing at 100 MHz on Trion is the main risk.
+- `cam_xclk` becomes an `ecppll` EHXPLLL module with the same ports.
+- Remove `uart_dump`, split `thermal_frame_ram`, Sobel buffers in LUT RAM, pipeline the optical RAM read.
+- Build for the ECP5 early: 100 MHz timing on the -6 part is the main risk.
 - `pclk` to `clk` crossings already use synchronisers; keep it that way.
 
 ## Tools

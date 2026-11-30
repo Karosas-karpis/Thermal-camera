@@ -1,6 +1,6 @@
 # Custom PCB: requirements
 
-Board-level decisions for the thermal + optical camera board. Last updated 2026-11-26.
+Board-level decisions for the thermal + optical camera board. Last updated 2026-11-30.
 
 ## 1. FPGA resource use (measured on the Basys3)
 
@@ -19,7 +19,7 @@ Vivado 2024.2, `xc7a35tcpg236-1`, after place and route (2026-11-23).
 | WNS at 100 MHz | +0.462 ns | +0.545 ns | +0.704 ns | | |
 | Power (Vivado estimate) | 0.294 W | 0.304 W | 0.294 W | | |
 
-Test_v has the most features, so it is the reference. Block RAM is what limits the choice of chip; logic use is under 15 % on either part. On an XC7S25, Test_v would use 37 of 45 BRAM (82 %).
+Test_v has the most features, so it is the reference.
 
 ### Test_v block RAM by module
 
@@ -40,176 +40,181 @@ Test_v has the most features, so it is the reference. Block RAM is what limits t
 | Sobel line buffers | 2 x 320 x 8 | 5,120 |
 | Total | | about 778 kbit |
 
-76,800 is not a power of two, so the optical buffer takes more blocks than its bits need. With the 131 kbit UART dump copy, Test_v needs about 910 kbit. A chip with fewer than about 37 RAMB36 (27 after trimming) needs external RAM or a smaller optical buffer.
+76,800 is not a power of two, so the optical buffer takes more blocks than its bits need. With the 131 kbit UART dump copy, Test_v needs about 910 kbit.
+
+### Fit on the LFE5U-25F
+
+The ECP5 block RAM (EBR) is 18 kbit per block: 16K x 1, 8K x 2, 4K x 4, 2K x 9, 1K x 18 or 512 x 36.
+
+| Item | Test_v need | LFE5U-25F has |
+|---|---|---|
+| Optical frame | 38 EBR (40 if yosys builds 16K x 1 columns) | |
+| Thermal double buffer | 10 EBR, written as two 4,960-deep arrays (5 x 1K x 18 each) | |
+| Sobel line buffers | 1 EBR, or 0 in LUT RAM | |
+| `uart_dump` | 8 EBR: remove, read from `thermal_frame_ram` instead | |
+| **EBR total** | **49-51** | **56** (1,008 kbit) |
+| LUT RAM | Sobel lines (5 kbit), small FIFOs | 194 kbit |
+| Logic | about 3,000-3,700 LUT4 (2,187 LUT6 x 1.3-1.7) + HyperRAM controller | 24,288 LUT4 |
+| Multipliers | 6 | 28 (18 x 18) |
+| PLL | 1 (100 MHz system, 25 MHz XCLK, HyperRAM clocks from one EHXPLLL with 4 outputs) | 2 |
+| I/O | about 70 (section 3) | 98 |
+
+So the first board can run Test_v without the HyperRAM. Things to do for it:
+- Write `thermal_frame_ram` as two separate arrays; one 9,920-deep array may be rounded up badly.
+- Register the optical RAM output, and again after the block mux (2-cycle read). 38-40 blocks spread over the chip feed one 8-bit output, and Test_v only has +0.545 ns slack on the Artix-7.
+- Check the yosys utilization report after the first build.
 
 ## 2. FPGA choice
 
-Chosen 2026-11-23: Efinix Trion T20Q144, plus one HyperRAM (section 2b). Reasons: cheap, free tools, no BGA, external memory is fine.
+Chosen 2026-11-30: **Lattice ECP5 LFE5U-25F-6TG144C**, plus one HyperRAM (section 2b). Replaces the Efinix T20Q144 (chosen 2026-11-23, see below).
+
+Reasons:
+- Test_v fits in the on-chip RAM, so the board can be brought up from block RAM first and the HyperRAM added as a separate step.
+- HyperRAM-friendly I/O: DDR registers (`ODDRX1F`/`IDDRX1F`, plus 2:1 `ODDRX2F`/`IDDRX2F` on the left and right banks), a per-pin input delay (`DELAYF`, 128 steps of about 25 ps) that the design can change at run time, and PLLs with phase control. Read timing can be trained on the board at every power-up, and a 100 MHz HyperRAM clock is realistic.
+- Open-source HyperRAM cores exist to compare against (LiteX `hyperbus.py`, section 2b).
+- Open-source tools that support the ECP5 fully (Project Trellis); Lattice Diamond is free for LFE5U as a second opinion.
+- TQFP-144, hand solderable.
 
 | | |
 |---|---|
-| Part | T20Q144C3 (C4, I3, I4 have the same pinout) |
-| Package | LQFP-144, 0.5 mm pitch, 20x20 mm, 97 I/O. Hand solderable, pins can be inspected and reworked. |
-| Resources | 19,728 LE, 1,044 kbit RAM (204 x 5 Kb), multipliers, PLLs |
-| Price | about €10.3 at DigiKey (5,421 in stock), about $10.6-10.9 at brokers. Not at Lemona; LCSC lists only the T8Q144. |
-| Software | Efinity (free licence after registering). Synthesis, P&R, timing, Interface Designer for I/O and PLL, logic analyser. Verilog carries over. |
-| Fit | With the optical frame in external RAM: 60-80 of 204 blocks. Without it, about 190/204 once `uart_dump` is removed. |
-| FPGA + RAM cost | about €12-13 (XC7A35T-1FTG256C alone is €43) |
-| PCB | 4 layers (solid ground under the QFP, 100 MHz clock). JLC 0.127 mm trace/space is enough. |
-| Board notes | VCC 1.2 V, VCCIO 3.3 V. VCC and VCCA first, then VCCIO. Config flash on the config bank at the same voltage (3.3 V). `clk` on a PLLIN pin, `pclk` on a global clock pin. See section 5, the Trion Hardware Design Checklist and AN006. |
-| Porting | Trion PLL instead of the `cam_xclk` MMCM, pins in Interface Designer instead of the XDC, drop `ram_style`, add the HyperRAM controller, re-check timing. |
+| Part | LFE5U-25F-6TG144C (C = 0-85 °C, -6 = slowest speed grade, enough here) |
+| Package | TQFP-144, 20 x 20 mm, 0.5 mm pitch, 98 I/O. Pin map: Lattice FPGA-SC-02033 (ECP5U-25 pinout), TQFP144 column. |
+| Resources | 24k LUT4, 56 x 18 kbit EBR (1,008 kbit), 194 kbit LUT RAM, 28 multipliers 18 x 18, 2 PLL, 2 DLL. No transceivers (LFE5U). |
+| Price, stock (2026-11-30) | Mouser about $18-24, 35-188 in stock. DigiKey: non-stock, 300 minimum, $16.39. LCSC lists it (C19979187). **Exception to the DigiKey rule.** |
+| Fallback | LFE5U-12F-6TG144C: same silicon and package, DigiKey €13.87 (79 in stock). Only 32 EBR (576 kbit): the optical frame doesn't fit, so the HyperRAM is needed from day one. Check its pinout matches before relying on it. |
+| Tools | yosys + nextpnr-ecp5 + ecppack + openFPGALoader (YosysHQ OSS CAD Suite, Windows build, includes Icarus and Verilator). Diamond for I/O timing checks and the Reveal logic analyser. |
+| PCB | 4 layers, solid ground under the TQFP and the HyperRAM bus. JLC 0.127 mm trace/space is enough. |
+| Board notes | VCC 1.1 V, VCCAUX 2.5 V, all VCCIO 3.3 V. VCCIO must come up before or together with VCC and VCCAUX. Section 5 and Lattice FPGA-TN-02038 (ECP5 hardware checklist). |
+| Porting | ECP5 PLL instead of the `cam_xclk` clock wizard, LPF instead of XDC, split thermal buffer, remove `uart_dump`. Checklist in 2c. |
 
-### EU-made alternative: Cologne Chip GateMate A1 (looked at 2026-11-23)
+### yosys/nextpnr limits (and workarounds)
 
-| | |
-|---|---|
-| Part | CCGM1A1-BGA324 (Cologne Chip, made at GlobalFoundries Dresden) |
-| Resources | 20,480 CPE, 1,310 kbit RAM (Test_v fits without external RAM), 162 I/O |
-| Price | DigiKey DE €23.18 ex VAT (about €28 with 21 % PVM); LCSC/JLC from about $14 (C5567851) |
-| Tools | yosys + nextpnr + openFPGALoader, or Cologne Chip's own P&R |
-| Problem 1 | No 3.3 V I/O: VDDIO 1.1-2.7 V recommended, 2.75 V abs max (DS1001). The cameras, RAM and flash would need 2.5 V parts or level shifters (e.g. 74LVC245 at 2.5 V), and the VGA DAC resistors would change. |
-| Problem 2 | BGA-324, 0.8 mm pitch |
-| Rails | 0.9-1.1 V core, 1.8 or 2.5 V VDD_CLK, 2.5 V VDDIO, plus 3.3 V for peripherals |
-| Verdict | Works, but about 2x the price, BGA and level shifters. Only worth it if EU origin is required. (NanoXplore, the other EU maker, only sells space-grade parts.) |
+| Missing compared with Vivado | Effect | Workaround |
+|---|---|---|
+| Full SDC | Clocks are set with `FREQUENCY` in the LPF or `--freq`. No `set_input_delay`/`set_output_delay`: HyperRAM pin timing is not checked. | Run-time read training (2b). Optional check of the same Verilog in Diamond. |
+| False path / multicycle | `pclk`-to-`clk` paths are reported but can't be excluded | Keep the synchronisers; ignore those paths |
+| ILA | No built-in logic analyser | LiteScope, UART dump, Diamond Reveal |
 
-### Earlier choice (Vivado), kept as fallback
+### Earlier choice: Efinix T20Q144 (2026-11-23 to 2026-11-30)
 
-| | |
-|---|---|
-| Fallback | XC7A35T-1FTG256C, €43 at Lemona incl. PVM. Same chip as the Basys3, 1.0 mm BGA, 50 BRAM, no porting, no external RAM. |
-| Earlier pick | XC7S25-1CSGA225C (0.8 mm, 45 BRAM): out of stock at Lemona, -2 version €53.75. |
-| 1.0 mm options | XC7S25-1FTGB196C: 15x15 mm, 100 I/O, about $37-45. XC7A35T-1FTG256C: 17x17 mm, 170 I/O, about $31 at LCSC (one snapshot) or $43-47 elsewhere, DigiKey lead time 52 weeks. XC7S50-1FTGB196C: 75 BRAM, $36-66, often out of stock. |
-| Stock strategy | If going Xilinx, lay out for FTG256: it takes XC7A35T/50T/75T/100T. XC7A50T-1FTG256I was about $19-20 at LCSC (62 pcs). C vs I and -1 vs -2 don't matter here. |
-| Others with enough BRAM | XC7A25T-1CSG325C (45 BRAM, 0.8 mm, about $12 LCSC, 3 pcs); XC7S50-1CSGA324C (about $69 DigiKey); XC7A35T-1CSG324C (about $28 LCSC, out of stock) |
-| Rejected | XC7S15 / XC7A15T: 10 / 25 BRAM, too few |
-| Rejected | Zynq XC7Z010-1CLG225C: $58-67, and the ARM side only makes sense with DDR3 and SD/QSPI boot |
-| Considered | XC7A12T-1CPG238I: 20 BRAM, only fits with external RAM. 0.5 mm pitch needs filled via-in-pad on 4 layers. Not cheaper than the XC7S25. |
+T20Q144C3, LQFP-144, 19,728 LE, 1,044 kbit RAM (204 x 5 Kb), about €10.3 at DigiKey, two rails (1.2 / 3.3 V), Efinity tools. Test_v fits (about 190/204 blocks without `uart_dump`).
 
-### Non-BGA options
+Replaced because HyperRAM is harder on it: the Efinix HyperRAM core doesn't support Trion, normal GPIO has no adjustable input delay, and the PLL phase is fixed at build time (45° steps), so read calibration means rebuilding per phase. No LUT RAM either. Still the cheapest option if the ECP5 can't be bought.
+
+### Others looked at
+
+| Chip | Notes | Verdict |
+|---|---|---|
+| Gowin GW1N-LV9LQ144C6/I5 | 8,640 LUT4, 468 kbit, internal config flash, 120 I/O. Not at DigiKey; $34-38 at Mouser/X-On ($6 only from brokers). | Smallest, timing tight at 100 MHz |
+| Gowin GW1NR-LV9LQ144P | Same, plus 64 Mbit HyperRAM-type PSRAM in the package and a free Gowin controller IP. About $41 at Mouser. The PSRAM bank must run at 1.8 V. | Easiest memory, too small and expensive |
+| Cologne Chip GateMate A1 (CCGM1A1-BGA324) | EU-made, 20,480 CPE, 1,310 kbit, about €23-28. No 3.3 V I/O (VDDIO max 2.7 V), BGA-324 0.8 mm. | Only if EU origin is required |
+| XC7A35T-1FTG256C | Basys3 chip, €43 at Lemona, 1.0 mm BGA, no porting | Fallback |
+| XC7S25 / XC7A25T / XC7S50 | 45-75 BRAM, BGA, $12-69, often out of stock | |
+| Intel EP4CE22E22 (EQFP-144) | 594 kbit, $47-55 | Needs external RAM, expensive |
+| Gowin GW2AR-18 | 828 kbit + 64 Mbit SDRAM, about $50 | Expensive |
+| Lattice iCE40HX8K / iCE40UP5K | 128 kbit / 1 Mbit SPRAM with 39 I/O | Too little RAM or I/O |
+| Anlogic EG4S20 | Docs mostly in Chinese | |
 
 Every Spartan-7 and Artix-7 is BGA. Spartan-6 had TQFP-144 but needs ISE 14.7 and has too little BRAM.
-
-| Chip (package) | Tool | Logic | RAM | I/O | Price | Fit for Test_v |
-|---|---|---|---|---|---|---|
-| Efinix Trion T20Q144 (LQFP-144) | Efinity | 19,728 LE | 1,044 kbit | 97 | $13-15 | Tight without external RAM, easy with it. Chosen. |
-| Intel Cyclone IV EP4CE22E22 (EQFP-144) | Quartus Lite | 22,320 LE | 594 kbit | 79 | $47-55 | Needs external RAM, expensive |
-| Gowin GW2AR-18 (QN88 / LQFP-144) | Gowin EDA | 20,736 LUT | 828 kbit + 64 Mbit SDRAM | | about $50 | Needs an SDRAM controller, expensive |
-| Lattice iCE40HX8K (TQ144) | yosys/nextpnr | 7,680 LC | 128 kbit | | cheap | Too little RAM |
-
-### Chinese FPGAs (not chosen)
-
-| Chip | BRAM | Price | Notes |
-|---|---|---|---|
-| Gowin GW2AR-18 (QN88) | 828 kbit + 64 Mbit SDRAM | about $50 | Only advantage is the QFN package |
-| Gowin GW5A-25 | 1,008 kbit | about $45 (uncertain) | 0.5 mm MG121 package |
-| Anlogic EG4S20 | 64 x 9 Kb + 16 x 32 Kb + 64 Mbit SDRAM | ? | Tools and docs mostly in Chinese |
-
-No saving at single quantities, plus porting time.
 
 ### Suppliers (Lithuania, checked 2026-11-23)
 
 | Supplier | Notes |
 |---|---|
-| Mouser (mouser.lt) | Authorised, DDP to the EU. XC7A35T-1FTG256C seen in stock (old snapshot), XC7A50T-1FTG256I $61-67. |
-| DigiKey | Authorised, DDP to the EU. Main supplier for this board. |
+| Mouser (mouser.lt) | Authorised, DDP to the EU. **Source for the LFE5U-25F.** |
+| DigiKey | Authorised, DDP to the EU. Main supplier for everything else. Stocks the LFE5U-12F. |
 | Farnell / TME | EU stock, check availability |
-| LCSC / JLCPCB | Cheapest (XC7A50T-1FTG256I about $19). Check import VAT/duty at checkout. |
-| Lemona (lemona.lt, Kaunas) | Prices incl. PVM, 2026-11-23: XC7A35T-1FTG256C €43, XC7A12T-1CPG238C €39.40, XC7A12T-1CPG238I €45.40, XC7A25T-1CPG238C €50.55, XC7S25-2CSGA225C €53.75, XC7S25-1CSGA225I €56.15, XC7A12T-1CSG325C €53.90, XC7A35T-1CSG324C €66.05, XC7A50T-1FTG256I €90.25. Probably sourced from Farnell. |
-| Eltechnika (anodas.lt, Vilnius) | Some Xilinx parts |
+| LCSC / JLCPCB | Cheapest. Check import VAT/duty at checkout. |
+| Lemona (lemona.lt, Kaunas) | Prices incl. PVM. Xilinx parts (XC7A35T-1FTG256C €43), LFE5U-25F-6BG256I €30.25. Probably sourced from Farnell. |
+| Eltechnika (anodas.lt, Vilnius) | Some Xilinx parts, FT2232H module |
 | ocean-components.lt, components-mart.lt, yic-electronics.lt, xicgd | Not authorised distributors. Don't buy FPGAs there (remarked/recycled parts). |
-
-### Cheaper than the XC7A35T (€43), checked 2026-11-23
-
-| Part | Price | Tool | RAM | I/O, package | Fit |
-|---|---|---|---|---|---|
-| Efinix T20Q144C3 | DigiKey about €10.3 | Efinity | 1,044 kbit | 97, LQFP-144 | Chosen |
-| Lattice LFE5U-25F-6BG256I (ECP5) | Lemona €30.25, Mouser about $24, LCSC $5-6 (low stock) | yosys/nextpnr or Diamond | 1,008 kbit | 197, 0.8 mm BGA | Fits; rails 1.1 / 2.5 / 3.3 V |
-| XC7S15-2FTGB196C | Lemona €31.70 | Vivado | 10 BRAM | 100 | Too tight |
-| XC7S6-1FTGB196C | Lemona €23.45 | Vivado | 5 BRAM | 100 | No |
-| iCE40UP5K-SG48I | Lemona €15.50 | open source | 1 Mbit SPRAM | 39, QFN-48 | Too few I/O |
 
 ## 2a. Memory on the board
 
 | Memory | Part | Use |
 |---|---|---|
-| FPGA RAM | 204 x 5 Kb | Thermal double buffer, Sobel line buffers, HyperRAM FIFOs |
-| HyperRAM | 1x Winbond W956A8MBYA5I (64 Mbit, 3.0 V, TFBGA-24 1.0 mm), see 2b | Optical frame buffers, 640x480 RGB565 |
-| Config flash | Winbond W25Q32JVSNIM (32 Mbit, 3 V, SOIC-8 150 mil) | Bitstream (SPI Active, address 0), room for a fallback image |
+| FPGA RAM | 56 x 18 kbit EBR + 194 kbit LUT RAM | First bring-up: everything (optical frame, thermal double buffer, line buffers). With HyperRAM: thermal buffer, line buffers, HyperRAM FIFOs. |
+| HyperRAM | 1x Winbond W956A8MBYA5I (64 Mbit, 3.0 V, TFBGA-24 1.0 mm), see 2b | Optical frame buffers, 640x480 RGB565, triple buffering. Routed on the first board; soldered after the block-RAM bring-up. |
+| Config flash | Winbond W25Q32JVSNIM (32 Mbit, 3 V, SOIC-8 150 mil) | Bitstream from address 0, room for a second image |
 
-Configuration (Efinix AN006 v6.6; pin list in connections.md section 2):
-- Any 3 V SPI NOR flash with 3-byte addressing (up to 128 Mbit) and Fast Read 0Bh works. The FPGA reads with 0Bh (x1), 3Bh (x2) or 6Bh (x4) from address 0.
-- Boot mode comes from pull-ups sampled when CRESET_N rises: SS_N = 1 (SPI Active), CBUS[2:0] = 111 (x1), TEST_N = 1, CSI = 1. CBSEL is only for multi-image. 10 k for all of them, as AN006 suggests.
-- Start in x1. x4 needs the flash's QE bit set. CDI2/CDI3 are wired so x4 can be tried later by changing the CBUS resistors.
-- Flash supply = VCCIO of bank 1A = 3.3 V.
-- CRESET_N comes from an APX811-31UG-7 supervisor; the reset button and the programmer go to its MR input.
-- Programming: Efinity Programmer with an FT2232H. SPI (channel A) writes the flash, JTAG (channel B) loads the FPGA directly and is used by the Efinity Debugger. AN006 advises against the C232HM-DDHSL-0 cable for JTAG.
-- Don't drive FPGA pins before VCCIO is up (e.g. a programmer on an unpowered board). AN006: the FPGA can get stuck in configuration mode.
+Configuration (FPGA-TN-02038; pins in connections.md section 2):
+- Master SPI: CFG[2:0] = 010. CFG1 pulled up to VCCIO8, CFG0 and CFG2 to GND.
+- The flash uses bank 8's dedicated pins: MCLK (54), MOSI/D0 (47), MISO/D1 (46), CSSPIN (49). VCCIO8 = flash supply = 3.3 V.
+- **TQFP-144 can't boot in quad mode.** Use dual SPI (`ecppack --spimode dual-spi`); the W25Q32JV supports dual output read. Add `--compress` and a higher `--freq` to shorten the boot time.
+- MCLK: 22-33 Ω series resistor near the FPGA, 1 k pull-up (TN-02038 table 6.2: 510 Ω-1 kΩ). CSSPIN: 4.7-10 k pull-up near the flash.
+- PROGRAMN and INITN: 4.7 k pull-ups. The reset button pulls PROGRAMN low (reconfigures). DONE: pull-up and LED.
+- No supervisor: the internal power-on reset waits for VCC ≥ 0.9 V, VCCAUX ≥ 2.0 V and VCCIO8 ≥ 0.95 V.
+- Programming: openFPGALoader over JTAG, through the on-board FT231XS (section 7) or an external adapter on the 2x3 JTAG header. It can load the FPGA directly (lost at power-off) or write the flash through the FPGA, so no SPI programming lines are needed.
+- If Diamond Programmer is used, check the W25Q32JV is in its SPI flash list (Help > SPI Flash Support). openFPGALoader supports it.
 
 ## 2b. External memory: HyperRAM
 
-Selected 2026-11-26: one 3.0 V HyperRAM, W956A8MBYA5I, replacing the earlier 2x QSPI PSRAM plan. 8-bit DDR bus, 12 FPGA pins, 50 MHz CK to start (100 MHz system clock / 2).
+Selected 2026-11-26: one 3.0 V HyperRAM, W956A8MBYA5I. 8-bit DDR bus, 12 FPGA pins.
 
 Target: 640x480 RGB565, camera 30 fps, VGA 60 Hz.
 
-| Mode | Needed | At 50 MHz CK (~85 MB/s usable) | At 100 MHz CK (~170 MB/s usable) |
+| Mode | Needed | 50 MHz CK (~85 MB/s usable) | 100 MHz CK (~170 MB/s usable) |
 |---|---|---|---|
 | 320x240 8-bit (current design) | ~7 MB/s | OK | OK |
-| 640x480 8-bit | ~28 MB/s | OK, ~33 % load | OK |
-| 640x480 RGB565 | ~55 MB/s | OK, ~65 % load | OK, ~32 % load |
+| 640x480 8-bit | ~28 MB/s | OK, ~33 % | OK |
+| 640x480 RGB565 | ~55 MB/s | OK, ~65 % | OK, ~32 % |
+| 800x600 RGB565 display | ~76 MB/s | borderline, ~89 % | OK, ~45 % |
+| 1024x768 RGB565 display | ~113 MB/s | no | OK, ~66 % |
+| 1280x720 RGB565 display | ~129 MB/s | no | OK, ~76 % |
+| Any display size, frame stored at 640x480 and upscaled through a line buffer | ~55 MB/s | OK | OK |
 
-"Usable" assumes ~15 CK overhead per burst and one 640-1280 B line per burst.
+Display rows include the camera writing 640x480 RGB565 at 30 fps (18.4 MB/s). "Usable" assumes ~15 CK overhead per burst and one 640-1280 B line per burst. The OV7670 can't produce more than 640x480, so the upscaling row is the realistic one.
 
-Why HyperRAM: DDR on 8 lines gives 2 bytes per clock from one chip. The two-chip PSRAM bus topped out at ~46 MB/s, not enough for RGB565 at 640x480.
+Why HyperRAM: DDR on 8 lines gives 2 bytes per clock from one chip, and the RWDS strobe comes back with the read data. Matching it with QSPI PSRAM takes 4 chips (18 pins); 2 QSPI PSRAMs at 100 MHz (~95 MB/s) would cover 640x480 RGB565 but need read calibration without a strobe.
 
-Order the A part (3.0 V, 2.7-3.6 V). W956D8MBYA is the 1.8 V version. Suffix 5 = 200 MHz, 6 = 166 MHz, both far above what is used. 3 V alternatives with HyperBus: ISSI IS66WVH8M8DBLL, Infineon S27KL0642 (check the ball map).
+Order the A part (3.0 V, 2.7-3.6 V). W956D8MBYA is the 1.8 V version. Suffix 5 = 200 MHz, 6 = 166 MHz. 3 V alternatives with HyperBus: ISSI IS66WVH8M8DBLL, Infineon S27KL0642 (check the ball map).
 
-BGA exception: TFBGA-24, 1.0 mm pitch, 6x8 mm, 0.40 mm balls. OK with hot air. ENIG finish (HASL is not flat enough), NSMD pads 0.35-0.40 mm, no vias in pads. Inner balls escape on 4 layers with one trace between pads. Joints can't be inspected, so the first bring-up test is a full memory test.
+BGA exception: TFBGA-24, 1.0 mm pitch, 6x8 mm, 0.40 mm balls. ENIG finish, NSMD pads 0.35-0.40 mm, no vias in pads. Assembly in section 5.
 
 From the datasheet (W956x8MBYA rev A01-003):
-- tCSM = 4 µs max CS# low. Refresh only happens between transactions, so longer bursts lose data. That is ~400 B at 50 MHz, ~800 B at 100 MHz. One 640x480 RGB565 line (1,280 B) = 4 bursts at 50 MHz.
+- tCSM = 4 µs max CS# low. Refresh only happens between transactions, so longer bursts lose data. That is ~400 B at 50 MHz, ~800 B at 100 MHz. One 640x480 RGB565 line (1,280 B) = 4 bursts at 50 MHz, 2 at 100 MHz.
 - tVCS = 150 µs after power-up before the first access. CS# held high by a 10 k pull-up.
 - Clock is single-ended by default (CR1[6] = 1): drive CK, leave CK# open.
 - RESET# has a weak internal pull-up. Still wired to the FPGA so a hung chip can be reset.
 - RWDS during command/address signals 1x or 2x latency. With fixed latency (CR0[3]) every access is 2x and that phase can be ignored. Use the lowest initial latency allowed for the CK used (CR0[7:4]).
-- Read data and RWDS come out edge-aligned. Capture needs a delayed RWDS or a phase-shifted clock.
+- Read data and RWDS come out edge-aligned. Capture needs a delayed RWDS or a delayed/phase-shifted sample point.
 - Commands and addresses travel on DQ7-0, so DQ order is fixed. Swap FPGA pins, never RAM balls.
 
-The Efinix HyperRAM controller core does not support Trion (UG v4.4: Titanium and Topaz only; Trion support was removed in v3.2). Its normal mode needs the Titanium PLL's dynamic phase shift. So the controller is written in-house.
+### HyperRAM controller (own Verilog, ECP5)
 
-Other notes:
-- Camera (30 fps) and VGA (60 Hz) are not synchronised: one shared bus with an arbiter, separate frame buffer regions, VGA reads first.
-- Random access is slow (~15-20 CK each). Access by lines; do rotation/scaling before writing or in BRAM line buffers.
-- For fusion, the thermal palette goes over grayscale optical + edges. Colour optical is a separate view mode.
+No ECP5 vendor IP: Lattice's HyperRAM controller (`hyperram_mc`) supports only Nexus and Avant. Reference designs:
+- LiteX `litex/soc/cores/hyperbus.py` (BSD, maintained, reworked 2024). Vendor-neutral: its PHY runs at 4x CK and samples DQ on RWDS edges, so at 100 MHz it gives 25 MHz CK (2:1 mode needs a 200 MHz PHY clock). Wishbone/AXI front end, one 32-bit transaction at a time. Use it as a reference for the command, latency and burst logic.
+- zeldin/litehyperram: ECP5 DDR PHY (1X/2X), BSD, unmaintained since 2021.
 
-### HyperRAM controller (own Verilog)
+Plan, in stages:
+1. **25 MHz CK, oversampled** like LiteX: 4 system clocks per CK, no special primitives, DQ sampled on RWDS toggles. ~43 MB/s, enough for 640x480 8-bit. First bring-up and memtest.
+2. **50 MHz CK with DDR registers** at 100 MHz: `ODDRX1F` out, `IDDRX1F` in (2 samples per data beat, RWDS toggles pick the sample). ~85 MB/s, enough for 640x480 RGB565.
+3. **100 MHz CK with read training**: one sample per beat, so the sample point must be placed. `DELAYF` on DQ and RWDS; at power-up the memtest sweeps the delay taps and parks in the middle of the passing window. Optional: RWDS into the DQS strobe logic (`DQSBUFM`), which is why RWDS is on a DQS pin.
 
-- DDIO registers set up in Interface Designer. The RTL only sees `OUT_HI/OUT_LO` and `IN_HI/IN_LO` per pin, so it simulates without vendor primitives.
-- Writes run on the 100 MHz system clock: a DDIO step is 5 ns = 90° of a 50 MHz CK, which gives centre-aligned write data.
-- Reads: DQ and RWDS captured by DDIO inputs on a second 100 MHz PLL output with a fixed phase. RWDS toggles in the sample stream pick the DQ sample. The phase is found once at bring-up: rebuild with each phase, run the memtest, use the middle of the passing window.
-- Fixed latency (CR0[3]), bursts limited by tCSM.
-- Bring-up at 25 MHz CK (4 samples per byte, ~43 MB/s, enough for 640x480 8-bit), then 50 MHz.
-- valid/ready request interface, so a DDR controller could replace it later. Frame buffer side works as a burst DMA ("write N bytes from this FIFO to address X").
-- SDC I/O constraints (`set_input_delay` / `set_output_delay`).
+Details:
+- CK from a PLL output phase-shifted 90° through `ODDRX1F`, so write data is centre-aligned.
+- The 2:1 registers (`IDDRX2F`/`ODDRX2F`) only exist in the left and right banks; the HyperRAM is in bank 2 (right).
+- Fixed latency (CR0[3]); bursts split to stay under tCSM.
+- valid/ready request interface. Frame buffer side works as a burst DMA ("write N bytes from this FIFO to address X").
+- nextpnr doesn't check I/O timing; the training replaces that. Optional: check the PHY in Diamond with I/O constraints.
 
-Files (new folder, e.g. `fusion_t20/hyperram/`):
-1. `hyperram_phy.v`: DDIO handling, CK generation, read sampler, clock domain crossing (2-stage or small FIFO).
+Files (new folder, e.g. `fusion_ecp5/hyperram/`):
+1. `hyperram_phy.v`: DDR registers, CK generation, `DELAYF` control, read sampler, clock domain crossing.
 2. `hyperram_ctrl.v`: 150 µs wait, CR0 write, command/address, burst splitting, request interface.
-3. `hyperram_memtest.v`: walking 1, address-in-data, random patterns; pass/fail and error count over UART or the Efinity Debugger. Doubles as the BGA solder test.
-4. Testbench with a simple HyperRAM model (adjustable delay and DQ/RWDS skew) to sweep the capture phase; later check against the Infineon S27KL0641 model. Simulator: Icarus or Vivado xsim, not decided.
+3. `hyperram_memtest.v`: walking 1, address-in-data, random patterns; delay sweep; pass/fail and error count over UART. Doubles as the BGA solder test.
+4. Testbench with a behavioural HyperRAM model (adjustable delay and DQ/RWDS skew); later check against the Infineon S27KL0641 model. Simulator: Icarus or Verilator (both in OSS CAD Suite), not decided.
 
 Accepted limits:
-- Phase calibrated once at bring-up, not tracked at run time. Drift (a few hundred ps) is small against the ~10 ns byte window at 50 MHz. Re-run the memtest on each new board and when warm.
-- Max 50 MHz CK; 100 MHz would need one exactly placed sample per byte.
 - Fixed latency costs ~5 % bandwidth; burst splitting keeps efficiency around 90 %.
 - Not used: wrapped bursts, sleep modes, differential CK, partial refresh, two chips, full AXI.
 
 ### Later: real DDR
 
-This board covers strobe capture, read training (phase sweep), refresh limits, bandwidth budgets, arbitration, BGA and length matching. Not covered: vendor DDR PHY/controller with byte-lane pin rules, banks/rows, SSTL (VREF, VTT, ODT), fly-by routing and write leveling, impedance control (usually 6 layers), HDMI / MIPI CSI-2. Possible next board: small BGA FPGA + DDR3 + HDMI.
+This board covers strobe capture, read training, refresh limits, bandwidth budgets, arbitration, BGA and length matching. Not covered: vendor DDR PHY/controller with byte-lane pin rules, banks/rows, SSTL (VREF, VTT, ODT), fly-by routing and write leveling, impedance control (usually 6 layers), HDMI / MIPI CSI-2. Possible next board: small BGA FPGA + DDR3 + HDMI.
 
 ### Earlier PSRAM plan (replaced 2026-11-26)
 
-2x ESP-PSRAM64H (SOIC-8, Adafruit 4677 at DigiKey, €1.55) on one 8-bit QSPI bus at 50 MHz, ~46 MB/s. Enough for 640x480 8-bit, not RGB565. Fallback if the BGA fails: it can reuse FPGA pins 109-119.
+2x ESP-PSRAM64H (SOIC-8, Adafruit 4677 at DigiKey, €1.55) on one 8-bit QSPI bus at 50 MHz, ~46 MB/s. Enough for 640x480 8-bit, not RGB565. At 100 MHz (with read calibration) ~95 MB/s.
 
 ### Options considered
 
@@ -217,171 +222,225 @@ The current 320x240 design needs about 7 MB/s (2.3 MB/s write at 30 fps, 4.6 MB/
 
 | Option | Size | Pins | Cost | Difficulty | Notes |
 |---|---|---|---|---|---|
-| QSPI PSRAM, 1 chip | 4-8 MB | 6 | $2-5 | Easy | ~23 MB/s at 50 MHz |
-| QSPI PSRAM, 2 chips | 8-16 MB | 10 | $4-10 | Easy | ~46 MB/s, fallback |
-| HyperRAM W956A8MBYA5I | 8 MB | 12 | $3-4 | Medium | ~85 MB/s at 50 MHz, BGA-24. Chosen. |
-| Async SRAM IS61WV51216 | 1 MB | ~40 | $4-6 | Easiest | Full-speed random access, but uses the expansion pins. TSOP-II-44. |
+| QSPI PSRAM, 1 chip | 4-8 MB | 6 | $2-5 | Easy | ~23 MB/s at 50 MHz, ~48 at 100 MHz |
+| QSPI PSRAM, 2 chips | 8-16 MB | 10 | $4-10 | Easy | ~46 MB/s at 50 MHz, ~95 at 100 MHz |
+| HyperRAM W956A8MBYA5I | 8 MB | 12 | $3-4 | Medium | ~85 MB/s at 50 MHz, ~170 at 100 MHz, BGA-24. Chosen. |
+| Async SRAM IS61WV51216 | 1 MB | ~40 | $4-6 | Easiest | Full-speed random access, but uses many pins. TSOP-II-44. |
 | SDR SDRAM W9825G6KH | 32 MB | ~39 | $1-2 | Hard | 120-150 MB/s, refresh, banks. TSOP-54. Overkill. |
 | DDR3 | 128 MB+ | ~50 | $3 | Hard | VTT/VREF, length matching, 6 layers. Overkill. |
 
-Porting checklist (T20):
-- [ ] Register at efinixinc.com, get the Efinity licence
-- [ ] Efinity project with the Test_v sources (no Xilinx IP)
-- [ ] Trion PLL for `cam_xclk`: 100 MHz in, 25 MHz XCLK out
-- [ ] Pins and I/O standards in Interface Designer
-- [ ] Remove `ram_style`, check RAM inference
-- [ ] HyperRAM controller, move `optical_frame_ram` into it
-- [ ] SDC: 100 MHz `clk`, 25 MHz `pclk` asynchronous
-- [ ] Remove or shrink `uart_dump`
+## 2c. Porting checklist (LFE5U-25F)
+
+- [ ] Install the YosysHQ OSS CAD Suite (yosys, nextpnr-ecp5, ecppack, openFPGALoader, Icarus, Verilator)
+- [ ] Build script: `yosys synth_ecp5 -top top_fusion`, `nextpnr-ecp5 --25k --package TQFP144 --speed 6 --lpf ...`, `ecppack --compress --spimode dual-spi`
+- [ ] `cam_xclk`: generate an EHXPLLL module with `ecppll` (100 MHz in, 25 MHz out). Keep the module name and ports (`clk_in1`, `clk_out1`) so `top_fusion.v` doesn't change.
+- [ ] LPF pin file from connections.md (pins, `IO_TYPE=LVCMOS33`, `FREQUENCY` for `clk` and `pclk`)
+- [ ] Remove `uart_dump` or make it read from `thermal_frame_ram`
+- [ ] Split `thermal_frame_ram` into two 4,960-deep arrays
+- [ ] Sobel line buffers into LUT RAM
+- [ ] Pipeline the `optical_frame_ram` read (2 cycles)
+- [ ] Check EBR count (49-51 of 56) and 100 MHz timing in the nextpnr report
+- [ ] Later: HyperRAM controller, move `optical_frame_ram` into it
 
 ## 3. I/O
 
-### Needed on the PCB (50 pins of 97)
+Pin plan in connections.md section 5. All banks at 3.3 V.
 
-| Group | Signals | Pins | Notes |
+| Group | Signals | Pins | Bank / notes |
 |---|---|---|---|
-| System clock | `clk` | 1 | Oscillator on a PLL reference pin (GPIOL_74_PLLIN0, GPIOL_75_PLLIN1, GPIOR_76/77_PLLIN or GPIOB_CLKP0) |
-| Thermal-44 / MI48 | sclk, mosi, miso, cs_n, scl, sda, rst_n, drdy | 8 | SPI 8.33 MHz + I2C with pull-ups |
-| OV7670 | xclk, pclk, vsync, href, d[7:0], sioc, siod, reset, pwdn | 16 | pclk on a global clock pin (check which GCLK pins exist on Q144). SCCB pull-ups. On the Basys3 it needed `CLOCK_DEDICATED_ROUTE FALSE`. |
-| HyperRAM | ck, cs#, rwds, reset#, dq[7:0] | 12 | Pins 106 and 109-119, chip next to the FPGA (connections.md section 4) |
-| VGA | hsync, vsync, R/G/B[3:0] | 14 | Resistor DAC like the Basys3 |
-| UART | tx (+ rx) | 1-2 | 921,600 baud frame dump; 3-pin header for an external USB-UART |
+| System clock | `clk` | 1 | Pin 69 (LRC_GPLL0T_IN, bank 3): feeds the lower-right PLL directly |
+| Thermal-44 / MI48 | sclk, mosi, miso, cs_n, scl, sda, rst_n, drdy | 8 | Bank 1. SPI 8.33 MHz + I2C with pull-ups (EEPROM on the same I2C) |
+| OV7670 | xclk, pclk, vsync, href, d[7:0], sioc, siod, reset, pwdn | 16 | Banks 0 and 1. `pclk` on pin 128 (PCLKT0_0). SCCB pull-ups. |
+| HyperRAM | ck, cs#, rwds, reset#, dq[7:0] | 12 | Bank 2, DQS group RDQ20 (RWDS on the DQS pin 95) |
+| VGA | hsync, vsync, R/G/B[3:0] | 14 | Bank 6. Resistor DAC like the Basys3 |
+| UART | tx, rx | 2 | Bank 7. To the on-board FT231XS USB-UART (section 7) |
+| Buttons | 5 | 5 | Bank 7 |
+| LEDs | 4-6 | 5 | Bank 7 (DONE LED is on the config pin) |
+| Pmod | 8 | 8 | Bank 3 |
+| Total | | ~71 of 98 | Spare: rest of bank 3, bank 2 (103-108), bank 8 dual-purpose pins |
 
-The flash uses the configuration pins (SS_N, CCK, CDI0-3 on bank 1A, not counted). They become normal GPIO after configuration. Strap pins: CBUS0-2, TEST_N, CSI.
+The flash uses bank 8's configuration pins (not counted). CCLK, PROGRAMN, INITN, DONE, CFG0-2 and JTAG are dedicated pins, not I/O.
 
-### Basys3 UI (49 pins): what to keep
+### Basys3 UI: what to keep
 
 | Group | Pins | Plan |
 |---|---|---|
 | Buttons (C/U/D/L/R) | 5 | Keep, needed for alignment |
-| Switches sw[15:0] | 16 | TBD: DIP switch or UART commands |
-| LEDs led[15:0] | 16 | TBD: 4-8 LEDs or test points |
-| 7-segment | 12 | TBD: probably drop, use UART |
+| Switches sw[15:0] | 16 | Replace with UART commands (section 8) |
+| LEDs led[15:0] | 16 | 4-6 LEDs |
+| 7-segment | 12 | Drop, use UART |
 
 ## 4. Clocks
 
 | Clock | Frequency | Source |
 |---|---|---|
-| System | 100 MHz | Oscillator |
-| OV7670 XCLK | 25 MHz | Trion PLL |
-| HyperRAM CK | 50 MHz to start | PLL clock through a DDIO output, any GPIO. Read capture on a phase-shifted PLL clock. |
-| OV7670 PCLK | 25 MHz (input) | From the camera, asynchronous |
-| VGA pixel | 25 MHz | From the system clock |
+| System | 100 MHz | Oscillator on pin 69 (or 25 MHz + PLL, not decided) |
+| OV7670 XCLK | 25 MHz | ECP5 PLL |
+| HyperRAM CK | 25, 50, then 100 MHz | PLL output (90° shifted) through `ODDRX1F`, any pin in bank 2 |
+| OV7670 PCLK | 25 MHz (input) | From the camera, asynchronous, pin 128 (PCLKT0_0) |
+| VGA pixel | 25 MHz (40 / 65 / 74.25 MHz for larger displays) | System clock or PLL |
 | MI48 SPI | 8.33 MHz | From the system clock |
+| UART | 3 Mbaud (FT231X maximum, section 8) | 100 MHz / 33.33, fractional baud generator |
+
+Single-ended clocks must enter on a PCLKT pin or a PLL input (GPLLxT_IN); PCLKC pins are only for differential pairs (TN-02038 item 6.4).
 
 ## 5. Board level
 
-From the T20 datasheet (Tables 66 and 69, power-up section) and AN006 v6.6.
+From Lattice FPGA-TN-02038 (ECP5 hardware checklist) and the ECP5 datasheet.
 
 Power:
-- Two rails:
-  - 1.2 V (1.15-1.25 V): VCC core and VCCA (PLL supply, each pin through its own ferrite bead + caps).
-  - 3.3 V: all VCCIO banks, HyperRAM (VCC and VCCQ), flash, cameras, oscillator.
-- Order: VCC and VCCA first, then all VCCIO (any order between banks), then CRESET_N held low for tCRESET_N. The APX811 supervisor watches 3.3 V, the last rail.
-- Ramp rate: VCCIO/10 V/ms to 10 V/ms.
-- Core inrush is about 35 mA max. Running current: use Efinity's Power Estimator; the FPGA should be well under 0.5 W.
+- Three rails:
+  - **1.1 V** (1.045-1.155 V): VCC core, 6 pins. Also feeds the PLLs through an internal filter (no separate PLL supply pins, TN-02077 section 3), so ripple here becomes clock jitter. TN-02038 targets < 0.25 % peak noise for PLL supplies: measure the 1.1 V ripple at bring-up.
+  - **2.5 V**: VCCAUX, 4 pins, through a 120 Ω ferrite bead (TN-02038 table 3.1). Powers the differential and referenced input buffers (data sheet, pin descriptions) and is watched by the power-on reset.
+  - **3.3 V**: all VCCIO banks (9 pins), HyperRAM, flash, cameras, oscillator. Unused VCCIO pins must still be connected.
+- Order: **VCCIO (3.3 V) before or together with VCC and VCCAUX**. This is the opposite of the T20.
+- The power-on reset watches VCC, VCCAUX and VCCIO8 only; the other VCCIO banks must be up before configuration ends.
+- Supplies must rise monotonically.
+- Decoupling (TN-02038 table 3.1): VCC 3 x 10 µF + 100 nF per pin; VCCAUX bead + 10 µF + 100 nF per pin; VCCIO 10 µF + 100 nF per pin per bank. 100 nF on the bottom side under the TQFP.
+- Running current: use Diamond's Power Calculator. Estimate below.
 
-Power supply (decided 2026-11-26):
-- Input: USB-C, power only, no PD. 5.1 k from CC1 and from CC2 to GND (one resistor each). This only allows the default USB current (500 mA from a USB 2 port), which is enough.
-- Estimated load: 1.2 V at up to 150 mA, 3.3 V at about 350 mA (Thermal-44 current still unknown, 100 mA assumed). About 0.3 A from 5 V with switching regulators.
-- Two TI TLV62569PDDCR bucks (SOT-23-6, 2 A, 1.5 MHz) from 5 V. LDOs would burn about 1.2 W, too much for USB and too much heat next to the thermal sensor.
-  - U1, 1.2 V: R1/R2 = 100 k / 100 k, EN to 5 V through 10 k.
-  - U2, 3.3 V: R1/R2 = 453 k / 100 k, EN on U1's PG (net `PG_+1V2`), so 3.3 V starts only after 1.2 V is above 95 %. It also shuts off if 1.2 V drops below 90 %.
-  - `PG_+1V2` needs 100 k to 5 V and 220 k to GND (open-drain PG; keeps the pin under its 5.5 V limit).
-  - Both: 2.2 µH shielded inductor (Isat at least 1.5 A), 10 µF in, 10 µF out, 6.8 pF across R1. Soft start about 0.9 ms.
-  - V_OUT = 0.6 V x (1 + R1/R2). FB tolerance is ±2 %, so with 1 % resistors 1.2 V lands within ±3 %. Measure it at bring-up.
+Power supply (USB-C decided 2026-11-26, rails updated 2026-11-30):
+- Input: USB-C (USB 2.0 receptacle with D+/D-, for the FT231XS), no PD. 5.1 k from CC1 and from CC2 to GND (one resistor each). Default USB current (500 mA from a USB 2 port) is enough.
+- Estimated load: 1.1 V up to ~300 mA, 2.5 V under 50 mA, 3.3 V about 350 mA plus the 2.5 V LDO (Thermal-44 current still unknown, 100 mA assumed), FT231XS ~8 mA from 5 V. About 0.3 A from 5 V.
+- USB rule: a device may draw only 100 mA until the host configures it, and the board draws ~300 mA from the start. Hosts don't enforce this in practice, but set the FT231XS power descriptor to 500 mA (FT_PROG, "Max Bus Power") so the host budgets for it.
+- Two TI TLV62569PDDCR bucks (SOT-23-6, 2 A, 1.5 MHz) from 5 V, plus one LDO:
+  - U2, **3.3 V, starts first**: R1/R2 = 453 k / 100 k, EN to 5 V through 10 k. PG = net `PG_+3V3`.
+  - U1, **1.1 V**: R1/R2 = 82 k / 100 k (1.092 V). EN on `PG_+3V3`, so 1.1 V starts after 3.3 V is above 95 %.
+  - `PG_+3V3` needs 100 k to 5 V and 220 k to GND (open-drain PG; keeps the pin under its 5.5 V limit).
+  - U3, **2.5 V**: TLV75525PDBVR LDO (SOT-23-5, 500 mA, fixed) from +3V3, EN tied to IN, 1 µF in and out (check the datasheet). It starts with the 3.3 V rail.
+  - Bucks: 2.2 µH shielded inductor (Isat at least 1.5 A), 10 µF in, 10 µF out, 6.8 pF across R1. Soft start about 0.9 ms.
+  - V_OUT = 0.6 V x (1 + R1/R2). FB tolerance is ±2 %, so with 1 % resistors 1.1 V lands at about 1.06-1.13 V, inside the limits. Measure at bring-up.
 - Input protection: PTC fuse, 5 V TVS, 22-47 µF electrolytic at the connector. The regulators are rated 6 V max, and plugging in a cable can ring the 5 V line well above that; the electrolytic's ESR damps it.
 - Camera headers on a separate +3V3 branch through a ferrite bead + 10 µF.
 - Regulators on the opposite board edge from the Thermal-44.
 - Bring-up: 0 Ω jumpers between each regulator and its rail. FB must be taken on the regulator side, or an open jumper lets the output run up to 5 V.
-- Series resistors (100-220 Ω) on the programming header lines: a programmer plugged in while the board is off would otherwise power 3.3 V through the I/O protection diodes, without 1.2 V.
+- Series resistors (100 Ω) between the FT231XS and the JTAG nets, and on the external JTAG header lines: they stop two drivers fighting if an external adapter is plugged in, and limit back-powering through the I/O diodes from an adapter on an unpowered board.
 
-Configuration: SPI Active x1 from the W25Q32JVSNIM, strap pull-ups, CRESET_N from the APX811 (button and programmer on MR), CDONE pull-up and LED, NSTATUS pull-up and test point. Details in connections.md section 2.
+Configuration: Master SPI from the W25Q32JVSNIM, CFG straps, PROGRAMN button, INITN and DONE pull-ups, DONE LED, JTAG pull-ups. Details in 2a and connections.md section 2.
 
 Connectors:
-- Programming: one 2x7 shrouded 2.54 mm header with SPI + JTAG (pinout in connections.md). The programmer itself is still open, see section 7.
-- UART: 3-pin header (GND, TX, RX).
+- USB-C: power, programming (FT231XS bit-banged JTAG) and UART on one cable.
+- JTAG: 2x3 2.54 mm header (3V3 sense, GND, TCK, TDI, TDO, TMS) for an external adapter: faster flash writes, Diamond Programmer, or a fallback if the FT231XS doesn't work.
 - Cameras: Thermal-44 and OV7670 headers. Short OV7670 data/pclk traces of similar length.
 
 ### Layout and design notes
 
-1. Mount the cameras rigidly on the PCB, side by side, close together, facing the same way. Keyed headers and mounting holes. Keeps the fusion alignment the same between boards; the loose OV7670 caused most of the alignment work.
-2. Keep the Thermal-44 away from heat sources: far edge from the regulators and FPGA, cut back the ground copper around it. Board heat shifts the MI48 readings.
+1. Mount the cameras rigidly on the PCB, side by side, close together, facing the same way. Keyed headers and mounting holes. Keeps the fusion alignment the same between boards.
+2. Keep the Thermal-44 away from heat sources: far edge from the regulators and FPGA, cut back the ground copper around it.
 3. Store the alignment settings in a 24C02 I2C EEPROM (about €0.10) on the MI48 bus at 0x50 (check the MI48 address doesn't clash).
-4. No on-board FTDI chip (out of stock): 2x7 programming header and 3-pin UART header, external modules. See section 7.
-5. Oscillator: 25 MHz + PLL might be better than 100 MHz (cheaper, less EMI). Check the PLL input range.
-6. Trim the UI: no 7-segment, no 16 switches. Keep 5 buttons, 4-6 LEDs including CDONE and power-good. At least 20 spare GPIOs on a Pmod-style header.
-7. Signal integrity:
-   - 22-33 Ω series resistors at the source on XCLK, PCLK and HyperRAM CK. Long clock lines to modules ring and can double-clock.
-   - SCCB pull-ups on the board; many OV7670 modules have none.
-   - 10 k pull-ups on HyperRAM CS# and flash CS.
-8. Few distinct passive values (10 k pull-ups, 1 k for LEDs), 0603.
-9. Test points: 1.2 V, 3.3 V, 5 V, CDONE, CRESET_N, PCLK, HyperRAM CK.
-10. 4 layers with an unbroken ground layer under the QFP.
+4. FT231XS near the USB-C connector. D+/D- as a short pair through the ESD part and the 27 Ω resistors. USB full speed (12 Mbit/s) needs no impedance-controlled routing. Section 7.
+5. Oscillator: 25 MHz + PLL might be cheaper and quieter than 100 MHz. Either goes to pin 69.
+6. Trim the UI: no 7-segment, no 16 switches. 5 buttons, 4-6 LEDs, DONE LED, power-good LED. Spare GPIOs on a Pmod-style header.
+7. HyperRAM:
+   - All 12 pins in bank 2, DQ0-7 and RWDS in DQS group RDQ20 (RWDS on pin 95). Keeps 2:1 gearing and DQS capture possible.
+   - RAM within ~20-30 mm of the FPGA, unbroken ground under the bus, no plane splits.
+   - DQ0-7 and RWDS matched within a few mm, CK about the same length.
+   - 22-33 Ω on CK at the FPGA. No resistors on DQ/RWDS; use the RAM's drive strength (CR0) and the FPGA drive setting.
+   - Test points on CK, RWDS and one DQ: without an in-chip logic analyser, a scope on these is the main debug tool.
+8. Signal integrity elsewhere: 22-33 Ω series resistors at the source on XCLK and PCLK. SCCB pull-ups on the board (many OV7670 modules have none). 10 k pull-ups on HyperRAM CS# and flash CS.
+9. Few distinct passive values (4.7 k / 10 k pull-ups, 1 k for LEDs), 0603.
+10. Test points: 1.1 V, 2.5 V, 3.3 V, 5 V, DONE, INITN, PCLK, HyperRAM CK/RWDS/DQ0, `UART_TX`, `UART_RX`.
+11. 4 layers with an unbroken ground layer under the TQFP and the HyperRAM.
+
+### Assembly: HyperRAM BGA without a stencil
+
+- Flux only (tacky no-clean gel flux, thin even layer); the balls are the solder.
+- ENIG finish required. Don't pre-tin the pads: uneven pads rock the part and leave open joints.
+- Solder the HyperRAM first, on the bare board. Preheat from below to ~150 °C, then hot air on top until the balls (SAC, ~235-245 °C) collapse. A light nudge should make the part spring back to centre.
+- Check the MSL rating; bake the part if the bag has been open long.
+- Before fitting the FPGA, diode-test each HyperRAM signal trace to GND (about 0.4-0.7 V = joint OK, open = bad ball). After the FPGA is fitted only the memtest can find a bad joint.
+- Option: route the HyperRAM but fit it after the block-RAM bring-up.
 
 ### BOM sketch
 
 | Part | Qty | Note |
 |---|---|---|
-| Efinix T20Q144 (C3 or I4) | 1 | about €10 |
+| LFE5U-25F-6TG144C | 1 | Mouser, about $18-24 |
 | W956A8MBYA5I HyperRAM | 1 | check DigiKey stock |
 | W25Q32JVSNIM flash | 1 | under €1 |
-| APX811-31UG-7 supervisor | 1 | drives CRESET_N |
-| 100 MHz (or 25 MHz) 3.3 V oscillator | 1 | to a PLLIN pin |
-| TLV62569PDDCR buck | 2 | 1.2 V and 3.3 V |
+| 100 MHz (or 25 MHz) 3.3 V oscillator | 1 | to pin 69 |
+| TLV62569PDDCR buck | 2 | 3.3 V and 1.1 V |
+| TLV75525PDBVR LDO | 1 | 2.5 V VCCAUX |
 | 2.2 µH shielded inductor | 2 | |
-| Ferrite beads 0603, ~600 Ω at 100 MHz | 4 | 3 for VCCA, 1 for the camera supply |
-| USB-C receptacle, power only | 1 | + 2x 5.1 k |
+| Ferrite beads 0603 | 2 | 120 Ω for VCCAUX, ~600 Ω for the camera supply |
+| USB-C receptacle, USB 2.0 (16-pin, with D+/D-) | 1 | e.g. GCT USB4105-GF-A, + 2x 5.1 k |
+| FT231XS-R USB-UART (SSOP-20) | 1 | Mouser (DigiKey restock March 2027), about $2.3 |
+| USBLC6-2SC6 ESD protection (SOT-23-6) | 1 | on D+/D- |
+| 27 Ω, 47 pF | 2 each | USB D+/D- filter (FTDI reference circuit) |
+| TX/RX activity LEDs + 1 k | 2 | on FT231XS CBUS1/CBUS2 |
+| Ferrite bead (0603), 100 nF, 4.7 µF | 1, 3, 1 | FT231XS VCC from VBUS, 3V3OUT and VCCIO decoupling |
+| 100 Ω (0603) | 7 | JTAG series: 4 on the FT231XS side, 3 on the 2x3 header |
 | PTC fuse, 5 V TVS, 22-47 µF electrolytic | 1 each | input protection |
-| 3-pin UART header | 1 | |
-| 2x7 shrouded programming header | 1 | |
-| Reset button | 1 | to the supervisor MR |
+| 2x3 2.54 mm JTAG header | 1 | external adapter, optional |
+| Reset button | 1 | to PROGRAMN |
 | 24C02 EEPROM | 1 | alignment settings |
 | Camera headers, VGA connector + resistor DAC | 3 | |
 | Pmod-style header | 1 | spare GPIO |
 | Buttons, LEDs, decoupling, pull-ups, series resistors, test points | ~60 | 0603 |
 
-Parts from DigiKey. No Analog Devices / Maxim / Linear parts.
+Parts from DigiKey except the FPGA and the FT231XS (Mouser). No Analog Devices / Maxim / Linear parts.
 
 ## 6. Open questions
 
-- [x] FPGA: Efinix T20Q144, any standard grade (2026-11-23). Check what an "L4" suffix means before ordering one.
+- [x] FPGA: LFE5U-25F-6TG144C (2026-11-30), replacing the T20Q144
 - [x] External memory: one W956A8MBYA5I HyperRAM, own controller (2026-11-26)
-- [x] Config flash: W25Q32JVSNIM
-- [x] CRESET_N supervisor: APX811-31UG-7
-- [x] Power sequencing: 1.2 V before 3.3 V (AN006 v6.6)
-- [x] Input power: USB-C, no PD, two TLV62569PDDCR (2026-11-26)
-- [x] Assembly: by hand, 0603 passives
+- [x] Config flash: W25Q32JVSNIM, Master SPI x1/x2
+- [x] Power sequencing: 3.3 V first, then 1.1 V; 2.5 V LDO from 3.3 V (TN-02038)
+- [x] Input power: USB-C, no PD, two TLV62569PDDCR + TLV75525PDBVR
+- [x] Assembly: by hand, 0603 passives, HyperRAM flux-only
 - [x] Alignment settings in a 24C02 EEPROM
+- [x] Programming and UART: on-board FT231XS on the USB-C data lines (2026-11-30)
+- [ ] LFE5U-25F: buy from Mouser, or LFE5U-12F from DigiKey (then HyperRAM from day one)
+- [ ] LFE5U-12F pinout identical to the 25F in TQFP-144
+- [ ] TQFP-144 exposed pad? (Lattice package drawing)
 - [ ] HyperRAM: DigiKey stock
-- [ ] Simulator for the controller: Icarus or Vivado xsim
-- [ ] REF_RES value and tCRESET_N (T20 datasheet)
-- [ ] Bank 4 accepts 3.3 V VCCIO
+- [ ] Simulator: Icarus or Verilator
 - [ ] Thermal-44 supply current and voltage
-- [ ] 1.2 V current from the Efinity Power Estimator
-- [ ] Which UI parts stay (proposal: 5 buttons, 4-6 LEDs, optional 4-way DIP)
-- [ ] Programmer (section 7)
+- [ ] 1.1 V current from Diamond's Power Calculator
 - [ ] 25 MHz + PLL or 100 MHz oscillator
-- [ ] Global clock pins on Q144 for `pclk`
-- [ ] Keep VGA or change to another display (changes pins and BRAM)
+- [ ] External JTAG adapter: only if the FT231XS is too slow for flash writes (section 7)
+- [ ] Keep VGA or change to another display (changes pins and memory use)
 
-## 7. Programmer (open)
+## 7. Programming and UART: on-board FT231XS (decided 2026-11-30)
 
-Not solved yet, but the board doesn't depend on it: the 2x7 header fits any of the options below.
+One FTDI FT231XS-R (SSOP-20) on the USB-C data lines does both, the same way the open-source ULX3S ECP5 board does:
+- **UART**: TXD/RXD to the FPGA, up to 3 Mbaud.
+- **JTAG**: the FT231X's modem lines (DSR, DCD, RI, CTS) are switched to bit-bang mode by openFPGALoader and drive TCK, TMS, TDI and read TDO. openFPGALoader has this built in as cable `ft231X`; the `ulx3s` board preset uses exactly this pin mapping (`openFPGALoader -b ulx3s file.bit`, `-f` to write the flash).
 
-The Efinity Programmer needs an FTDI chip with MPSSE: FT232H, FT2232H or FT4232H. UART-only chips (FT232R, CH340, CH9102F, CP2102N, MCP2221A) can't program the FPGA. Note FT232R vs FT232H.
+Programming and UART can't run at the same time (the PC releases the port between them). An SRAM load takes a few seconds; flash writes are slower than with an MPSSE adapter.
 
-| Option | Status (2026-11-26) | Notes |
-|---|---|---|
-| FT4232HL on the board | Out of stock at DigiKey | Would also give a UART |
-| FT2232HL on the board | Out of stock at DigiKey | SPI + JTAG |
-| FT2232H-56Q Mini Module | anodas.lt €46.40, DigiKey about €30 | The module AN006 documents. SPI + JTAG + Debugger |
-| Adafruit FT232H (2264) | DigiKey, about €15 | SPI flash programming. JTAG/Debugger not confirmed in AN006 |
-| Generic FT2232H board | €10-20 | Check it's a real FT2232H |
+Why this chip:
+- Only hand-solderable USB bridge that gives JTAG and UART in one part with a proven ECP5 setup.
+- FT2232HL (true dual channel, LQFP-64) is out of stock at DigiKey and Mouser until 2027, needs a 12 MHz crystal and high-speed USB routing (90 Ω differential).
+- FT231X is full-speed USB: internal oscillator, no crystal, no impedance-controlled routing.
+- Saves the external programmer (€15-30).
 
-To do:
-- [ ] Buy a module (FT2232H-56Q or FT232H), or find an MPSSE chip for a later revision
-- [ ] Cable: 2x7 header, 14-pin IDC ribbon (max 20 cm), adapter board with the module
-- [ ] Module on USB power with 3.3 V I/O; don't connect its 3.3 V to the board
+Sourcing (2026-11-30): DigiKey 0 in stock (2,000 expected 16 March 2027); **Mouser ~29,700 in stock, about $2.33**. Order with the FPGA. FT230XS (SSOP-16) is the UART-only fallback (no DSR/DCD/RI, so no JTAG).
 
-UART: any USB-UART module on the 3-pin header. Jumper to 3.3 V (Trion I/O isn't 5 V tolerant), VCC not connected, TX/RX crossed, plug in after the board is powered. Cheap red FT232RL modules often have fake chips; Waveshare or Adafruit modules are safer.
+Circuit (FTDI DS_FT231X, bus-powered configuration; pins in connections.md section 3a):
+- VCC from VBUS (5 V) through a ferrite bead, 100 nF + 4.7 µF. 3V3OUT: 100 nF only.
+- VCCIO from the board +3V3, so the FT231X can't drive the FPGA pins before the board rail is up.
+- D+/D-: 27 Ω series + 47 pF to GND each (FTDI reference), USBLC6-2SC6 ESD part at the connector.
+- RESET# tied to VCCIO.
+- CBUS1/CBUS2: TX/RX activity LEDs (default configuration).
+- 100 Ω series resistors from the FT231X to TCK, TMS, TDI (and TDO back), so an external adapter on the JTAG header can't fight it.
+- In UART mode the modem lines are inputs with ~75 k pull-ups: TCK stays low through the 4.7 k pull-down and TMS high, so the FPGA's JTAG port stays idle.
+
+Setup on the PC:
+- FT_PROG: set Max Bus Power to 500 mA; optionally a product string ("Thermal camera").
+- Windows: set the COM port's latency timer from 16 ms to 1 ms (Device Manager > Port Settings > Advanced). Otherwise every short command/reply waits up to 16 ms.
+- openFPGALoader on Windows needs the libusb (WinUSB) driver for bit-bang mode, while the UART uses FTDI's VCP driver. Check how openFPGALoader's docs handle switching between the two before bring-up.
+
+External adapter (optional): the 2x3 JTAG header takes any FT2232H/FT232H adapter for faster flash writes or Lattice Diamond Programmer.
+
+## 8. UART control (future)
+
+Replaces the Basys3 switches and 7-segment display with commands from a PC.
+
+- FPGA side: UART RX/TX (8N1), a small command parser and a register file. The registers drive what `sw[15:0]` drives today (view mode, palette, alignment offsets, thresholds). Binary packets with a header, address, data and checksum are simpler and more robust than ASCII.
+- Same 100 MHz clock domain, so no clock crossing. A few hundred LUTs.
+- Speed: 3 Mbaud (FT231X maximum) ≈ 300 kB/s. 100 MHz / 3 Mbaud = 33.33 clocks per bit: use a fractional (accumulator) baud generator, or 2 Mbaud (exactly 50 clocks) if that's simpler. Thermal frame (9.9 kB) ~30 fps, 320x240 8-bit frame (76.8 kB) ~4 fps, 640x480 RGB565 frame (614 kB) ~2 s.
+- Frame dumps from HyperRAM go through the memory arbiter as a low-priority reader (~0.3 MB/s, negligible).
+- Settings that must survive power-off go to the 24C02 EEPROM.
+- PC side: Python with pyserial, later a small GUI.
+- Hardware: on-board FT231XS on the USB-C connector (section 7), so one cable gives power, programming and control.
