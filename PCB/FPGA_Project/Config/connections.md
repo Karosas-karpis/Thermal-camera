@@ -1,6 +1,6 @@
 # Schematic connections
 
-Nets, pins and port names per sheet. Last updated 2026-11-30.
+Nets, pins and port names per sheet. Last updated 2026-12-01.
 
 FPGA: Lattice LFE5U-25F-6TG144C (TQFP-144). Pin numbers and pad names come from Lattice FPGA-SC-02033 (ECP5U-25 pinout, TQFP144 column), saved next to this file as `FPGA-SC-02033-ECP5U-25-Pinout.csv`. Check the Altium symbol against that file before ordering the PCB.
 
@@ -20,7 +20,7 @@ FPGA: Lattice LFE5U-25F-6TG144C (TQFP-144). Pin numbers and pad names come from 
 Rules:
 - Net Identifier Scope = Hierarchical (Project Options > Options).
 - Power nets (+5V, +3V3, +2V5, +1V1, GND) use power ports, never sheet ports.
-- Only signals that leave a sheet get a port, with the same name on both sheets.
+- Only signals that leave a sheet get a port, with the same name on both sheets. Keep the names already drawn. Top-sheet work is in [HIERARCHY.md](HIERARCHY.md).
 
 ## 0. Power (Power.SchDoc)
 
@@ -136,7 +136,7 @@ Source: FPGA-TN-02038 (ECP5 hardware checklist) tables 6.1-6.3. All pull-ups go 
 
 - Part: W25Q32JVSNIM, 32 Mbit, 3 V, SOIC-8 150 mil (3.9 mm body). Use the 150 mil footprint.
 - The TQFP-144 doesn't support quad SPI boot (TN-02038 table 6.3 note 2), so IO2/IO3 aren't wired to the FPGA. Dual SPI uses DI and DO.
-- The old `CFG_*` ports from the T20 sheet are replaced by the `SPI_*` ports above. The flash is only on this sheet now, so these can be local nets instead of ports.
+- The four flash signals stay ports. The W25Q32 is on this sheet and the FPGA pins are on FPGA.SchDoc, so the nets cross. Drawn port names, kept as-is: `CCLK/MCLK`, `PB15A / CSSPIN`, `PB11B / MOSI`, `PB11A / MISO` (the `SPI_*` names in the table above are the same nets).
 - After configuration pins 46, 47 and 49 are normal I/O, so the design can read the flash (e.g. a second image or stored data).
 
 ## 3a. USB-UART and JTAG: FT231XS-R (Config_prog.SchDoc)
@@ -231,7 +231,7 @@ FPGA HR_CK --[33 Ω]-- HR_CK_R -- CK     (resistor within ~5 mm of the FPGA pin)
 
 ## 5. Pin plan for the other groups
 
-Fixed pins first, then pools per group. Assign inside a pool during layout to keep traces short.
+Fixed pins first, then the camera assignments (2026-12-01), then pools for what is still free. Assign inside a pool during layout to keep traces short.
 
 ### Fixed
 
@@ -241,14 +241,54 @@ Fixed pins first, then pools per group. Assign inside a pool during layout to ke
 | OV7670 `pclk` | 128 | PT29A, PCLKT0_0, bank 0 | Primary clock pin (single-ended clocks must use PCLKT) |
 | HyperRAM RWDS | 95 | PR20A, RDQS20, bank 2 | DQS pin (section 4) |
 
-Pin 68 (PR47D, GPLL0C) sits next to the oscillator input: leave it unused or use it for a slow signal. Pin 37 (PL47C, LLC_GPLL0T_IN) is the lower-left PLL input; kept free as an alternative oscillator pin.
+Pin 68 (PR47D, GPLL0C) sits next to the oscillator input: leave it unused or use it for a slow signal. Pin 37 (PL47C, LLC_GPLL0T_IN) is the lower-left PLL input; kept free as an alternative oscillator pin. Pin 127 (PT40A) sits next to `pclk`: leave it unused.
+
+### Cameras (Cameras.SchDoc)
+
+Header order matches the modules. Both cameras run from `+3V3_CAM` (+3V3 through a ferrite bead and 10 µF, 100 nF at each header). 4.7 k pull-ups to `+3V3_CAM` on `sioc`, `siod`, `thermal_scl` and `thermal_sda`: SCCB and I2C are open-drain, so nothing else drives the line high. 22–33 Ω on `xclk` near the FPGA and on `pclk` near the camera.
+
+OV7670. D0–D7 follow the pin numbers, skipping 137 and 138 (VCCIO0, GND).
+
+| Header | Net | FPGA pin | Pad | Direction |
+|---|---|---|---|---|
+| 3.3V | +3V3_CAM | — | — | power |
+| GND | GND | — | — | power |
+| D0 | `d[0]` | 133 | PT15B, bank 0 | in |
+| D1 | `d[1]` | 134 | PT15A, bank 0 | in |
+| D2 | `d[2]` | 135 | PT13B, bank 0 | in |
+| D3 | `d[3]` | 136 | PT13A, bank 0 | in |
+| D4 | `d[4]` | 139 | PT9B, bank 0 | in |
+| D5 | `d[5]` | 140 | PT9A, bank 0 | in |
+| D6 | `d[6]` | 141 | PT6B, bank 0 | in |
+| D7 | `d[7]` | 142 | PT4B, bank 0 | in |
+| PLK | `pclk` | 128 | PT29A, PCLKT0_0, bank 0 | in |
+| XLK | `xclk` | 143 | PT6A, bank 0 | out, 25 MHz |
+| VS | `cam_vsync` | 120 | PT53A, bank 1 | in |
+| HS | `href` | 121 | PT51A, bank 1 | in |
+| SCL | `sioc` | 118 | PT56A, bank 1 | inout, 4.7 k |
+| SDA | `siod` | 119 | PT53B, bank 1 | inout, 4.7 k |
+| RET | `cam_reset` | 124 | PT42B, bank 1 | out, hold high |
+| PWDN | `pwdn` | 125 | PT42A, bank 1 | out, hold low |
+
+Thermal-44 / MI48. Pins 110–117 in header order. The 24C02 (address 0x50, A0–A2 to GND) shares `thermal_scl` and `thermal_sda`; check the MI48 address is not 0x50.
+
+| Header | Net | FPGA pin | Pad | Direction |
+|---|---|---|---|---|
+| RESET | `thermal_rst_n` | 110 | PT67A, bank 1 | out |
+| READY | `thermal_drdy` | 111 | PT62B, bank 1 | in |
+| SDA | `thermal_sda` | 112 | PT62A, bank 1 | inout, 4.7 k |
+| SCL | `thermal_scl` | 113 | PT60B, bank 1 | inout, 4.7 k |
+| SS | `thermal_cs_n` | 114 | PT60A, bank 1 | out |
+| CLK | `thermal_sclk` | 115 | PT58B, bank 1 | out |
+| MISO | `thermal_miso` | 116 | PT58A, bank 1 | in |
+| MOSI | `thermal_mosi` | 117 | PT56B, bank 1 | out |
+| GND | GND | — | — | power |
+| VCC | +3V3_CAM | — | — | power |
 
 ### Pools
 
 | Group | Pins needed | Pool | Bank |
 |---|---|---|---|
-| OV7670: `pclk` + xclk, vsync, href, d[7:0], sioc, siod, reset, pwdn | 16 | 128 (pclk), 133, 134, 135, 136, 139, 140, 141, 142, 143, 127, 126, 125, 124, 121, 120 | 0 and 1 |
-| MI48 / Thermal-44: sclk, mosi, miso, cs_n, scl, sda, rst_n, drdy (EEPROM on scl/sda) | 8 | 110, 111, 112, 113, 114, 115, 116, 117 | 1 |
 | VGA: hsync, vsync, R/G/B[3:0] | 14 | 18, 19, 22, 23, 24, 25, 26, 27, 28, 30, 31, 33, 34, 35 | 6 |
 | UART tx/rx, 5 buttons, 5 LEDs | 12 | 1, 2, 3, 4, 5, 6, 7, 10, 11, 12, 13, 14 | 7 |
 | Pmod (8 GPIO) | 8 | 67, 71, 72, 73, 74, 76, 77, 78 | 3 |
@@ -258,7 +298,7 @@ Pin 68 (PR47D, GPLL0C) sits next to the oscillator input: leave it unused or use
 
 | Pins | Bank | Notes |
 |---|---|---|
-| 118, 119 | 1 | |
+| 126, 127 | 1 | 127 is next to `pclk`; leave both free |
 | 103, 104, 105, 106, 107, 108 | 2 | 108 is S0_IN (unused function) |
 | 79, 80, 81, 82, 84 | 3 | 79 is VREF1_3 (only matters for referenced I/O standards) |
 | 68 | 3 | next to the oscillator input, slow signals only |

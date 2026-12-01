@@ -74,7 +74,7 @@ Pin pools in connections.md section 5.
 - [ ] Cameras: OV7670 header (`pclk` on pin 128), Thermal-44 header, SCCB/I2C pull-ups, series resistors on XCLK/PCLK, 24C02 EEPROM
 - [ ] Video: VGA resistor DAC and connector (bank 6)
 - [ ] UI: 5 buttons, 4-6 LEDs, power-good LED, Pmod header (bank 3)
-- [ ] TOP sheet: sheet entries and wires for all ports (new `HR_*`, `UART_*` from Config_prog to the FPGA, `USB_DP`/`USB_DM` from Power to Config_prog, camera, VGA, UI)
+- [ ] TOP sheet: follow [HIERARCHY.md](HIERARCHY.md). Keep the port names already drawn. Wire the sheet entries, including `USB_DP`/`USB_DN` from Power to Config_prog
 
 ## Before layout
 
