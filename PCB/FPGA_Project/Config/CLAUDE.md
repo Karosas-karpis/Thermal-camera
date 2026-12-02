@@ -12,7 +12,7 @@
 - The board is soldered by hand. Avoid BGA, very fine pitch and bottom-terminated packages where possible. Use 0603 passives and SOP/TSOP/QFP packages. (Exception: one 1.0 mm BGA, the HyperRAM, with hot air.)
 
 ## Sourcing
-- Parts from DigiKey, with DigiKey part numbers.
+- Parts from Mouser (since 2026-12-02), with Mouser part numbers. Passives 0603, bulk capacitors (10 µF) 0805.
 - Avoid Analog Devices / Maxim / Linear Tech parts unless there is no alternative. Prefer TI, Diodes Inc., onsemi, Microchip etc.
 
 ## Warnings

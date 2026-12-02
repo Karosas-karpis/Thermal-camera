@@ -1,0 +1,4269 @@
+================================================================================
+FILE: constrs\basys3_fusion.xdc
+================================================================================
+## This file is a general .xdc for the Basys3 rev B board
+## To use it in a project:
+## - uncomment the lines corresponding to used pins
+## - rename the used ports (in each line, after get_ports) according to the top level signal names in the project
+
+## Clock signal
+set_property -dict { PACKAGE_PIN W5   IOSTANDARD LVCMOS33 } [get_ports clk]
+create_clock -add -name sys_clk_pin -period 10.00 -waveform {0 5} [get_ports clk]
+
+
+## Switches
+set_property -dict { PACKAGE_PIN V17   IOSTANDARD LVCMOS33 } [get_ports {sw[0]}]
+set_property -dict { PACKAGE_PIN V16   IOSTANDARD LVCMOS33 } [get_ports {sw[1]}]
+set_property -dict { PACKAGE_PIN W16   IOSTANDARD LVCMOS33 } [get_ports {sw[2]}]
+set_property -dict { PACKAGE_PIN W17   IOSTANDARD LVCMOS33 } [get_ports {sw[3]}]
+set_property -dict { PACKAGE_PIN W15   IOSTANDARD LVCMOS33 } [get_ports {sw[4]}]
+set_property -dict { PACKAGE_PIN V15   IOSTANDARD LVCMOS33 } [get_ports {sw[5]}]
+set_property -dict { PACKAGE_PIN W14   IOSTANDARD LVCMOS33 } [get_ports {sw[6]}]
+set_property -dict { PACKAGE_PIN W13   IOSTANDARD LVCMOS33 } [get_ports {sw[7]}]
+set_property -dict { PACKAGE_PIN V2    IOSTANDARD LVCMOS33 } [get_ports {sw[8]}]
+set_property -dict { PACKAGE_PIN T3    IOSTANDARD LVCMOS33 } [get_ports {sw[9]}]
+set_property -dict { PACKAGE_PIN T2    IOSTANDARD LVCMOS33 } [get_ports {sw[10]}]
+set_property -dict { PACKAGE_PIN R3    IOSTANDARD LVCMOS33 } [get_ports {sw[11]}]
+set_property -dict { PACKAGE_PIN W2    IOSTANDARD LVCMOS33 } [get_ports {sw[12]}]
+set_property -dict { PACKAGE_PIN U1    IOSTANDARD LVCMOS33 } [get_ports {sw[13]}]
+set_property -dict { PACKAGE_PIN T1    IOSTANDARD LVCMOS33 } [get_ports {sw[14]}]
+set_property -dict { PACKAGE_PIN R2    IOSTANDARD LVCMOS33 } [get_ports {sw[15]}]
+
+
+## LEDs
+set_property -dict { PACKAGE_PIN U16   IOSTANDARD LVCMOS33 } [get_ports {led[0]}]
+set_property -dict { PACKAGE_PIN E19   IOSTANDARD LVCMOS33 } [get_ports {led[1]}]
+set_property -dict { PACKAGE_PIN U19   IOSTANDARD LVCMOS33 } [get_ports {led[2]}]
+set_property -dict { PACKAGE_PIN V19   IOSTANDARD LVCMOS33 } [get_ports {led[3]}]
+set_property -dict { PACKAGE_PIN W18   IOSTANDARD LVCMOS33 } [get_ports {led[4]}]
+set_property -dict { PACKAGE_PIN U15   IOSTANDARD LVCMOS33 } [get_ports {led[5]}]
+set_property -dict { PACKAGE_PIN U14   IOSTANDARD LVCMOS33 } [get_ports {led[6]}]
+set_property -dict { PACKAGE_PIN V14   IOSTANDARD LVCMOS33 } [get_ports {led[7]}]
+set_property -dict { PACKAGE_PIN V13   IOSTANDARD LVCMOS33 } [get_ports {led[8]}]
+set_property -dict { PACKAGE_PIN V3    IOSTANDARD LVCMOS33 } [get_ports {led[9]}]
+set_property -dict { PACKAGE_PIN W3    IOSTANDARD LVCMOS33 } [get_ports {led[10]}]
+set_property -dict { PACKAGE_PIN U3    IOSTANDARD LVCMOS33 } [get_ports {led[11]}]
+set_property -dict { PACKAGE_PIN P3    IOSTANDARD LVCMOS33 } [get_ports {led[12]}]
+set_property -dict { PACKAGE_PIN N3    IOSTANDARD LVCMOS33 } [get_ports {led[13]}]
+set_property -dict { PACKAGE_PIN P1    IOSTANDARD LVCMOS33 } [get_ports {led[14]}]
+set_property -dict { PACKAGE_PIN L1    IOSTANDARD LVCMOS33 } [get_ports {led[15]}]
+
+
+##7 Segment Display
+set_property -dict { PACKAGE_PIN W7   IOSTANDARD LVCMOS33 } [get_ports {seg[0]}]
+set_property -dict { PACKAGE_PIN W6   IOSTANDARD LVCMOS33 } [get_ports {seg[1]}]
+set_property -dict { PACKAGE_PIN U8   IOSTANDARD LVCMOS33 } [get_ports {seg[2]}]
+set_property -dict { PACKAGE_PIN V8   IOSTANDARD LVCMOS33 } [get_ports {seg[3]}]
+set_property -dict { PACKAGE_PIN U5   IOSTANDARD LVCMOS33 } [get_ports {seg[4]}]
+set_property -dict { PACKAGE_PIN V5   IOSTANDARD LVCMOS33 } [get_ports {seg[5]}]
+set_property -dict { PACKAGE_PIN U7   IOSTANDARD LVCMOS33 } [get_ports {seg[6]}]
+
+set_property -dict { PACKAGE_PIN V7   IOSTANDARD LVCMOS33 } [get_ports dp]
+
+set_property -dict { PACKAGE_PIN U2   IOSTANDARD LVCMOS33 } [get_ports {an[0]}]
+set_property -dict { PACKAGE_PIN U4   IOSTANDARD LVCMOS33 } [get_ports {an[1]}]
+set_property -dict { PACKAGE_PIN V4   IOSTANDARD LVCMOS33 } [get_ports {an[2]}]
+set_property -dict { PACKAGE_PIN W4   IOSTANDARD LVCMOS33 } [get_ports {an[3]}]
+
+
+##Buttons
+## btnC = restart MI48 bring-up, clear errors, reset alignment. U/D/L/R = alignment.
+set_property -dict { PACKAGE_PIN U18   IOSTANDARD LVCMOS33 } [get_ports btnC]
+set_property -dict { PACKAGE_PIN T18   IOSTANDARD LVCMOS33 } [get_ports btnU]
+set_property -dict { PACKAGE_PIN W19   IOSTANDARD LVCMOS33 } [get_ports btnL]
+set_property -dict { PACKAGE_PIN T17   IOSTANDARD LVCMOS33 } [get_ports btnR]
+set_property -dict { PACKAGE_PIN U17   IOSTANDARD LVCMOS33 } [get_ports btnD]
+
+
+## Pmod JA - Thermal-44 camera module (3.3 V from JA6/JA12, GND JA5/JA11)
+## Top row    (pins 1-4):  SCLK  MOSI  MISO  CS_N
+## Bottom row (pins 7-10): SCL   SDA   nRST  DRDY
+## Module board labels: VCC GND MOSI MISO CLK SS SCL SDA READY RESET
+##   CLK = SCLK, SS = CS_N, READY = DRDY, RESET = nRST
+## MOSI carries no data: mi48_spi_reader holds JA2 at 0, so the module's MOSI stays low.
+## SPI outputs use slow slew + 4 mA drive to limit ringing on long jumper wires
+## (ringing on SCLK makes the sensor count extra clock edges).
+set_property -dict { PACKAGE_PIN J1   IOSTANDARD LVCMOS33 SLEW SLOW DRIVE 4 } [get_ports thermal_sclk];# JA1 - SCLK (module CLK)
+set_property -dict { PACKAGE_PIN L2   IOSTANDARD LVCMOS33 SLEW SLOW DRIVE 4 } [get_ports thermal_mosi];# JA2 - MOSI (held at 0)
+set_property -dict { PACKAGE_PIN J2   IOSTANDARD LVCMOS33 } [get_ports thermal_miso];# JA3 - MISO
+set_property -dict { PACKAGE_PIN G2   IOSTANDARD LVCMOS33 SLEW SLOW DRIVE 4 } [get_ports thermal_cs_n];# JA4 - CS (module SS)
+set_property -dict { PACKAGE_PIN H1   IOSTANDARD LVCMOS33 PULLUP TRUE } [get_ports thermal_scl];# JA7 - SCL
+set_property -dict { PACKAGE_PIN K2   IOSTANDARD LVCMOS33 PULLUP TRUE } [get_ports thermal_sda];# JA8 - SDA
+set_property -dict { PACKAGE_PIN H2   IOSTANDARD LVCMOS33 } [get_ports thermal_rst_n];# JA9 - nRESET (module RESET)
+set_property -dict { PACKAGE_PIN G3   IOSTANDARD LVCMOS33 } [get_ports thermal_drdy];# JA10 - DATA_READY (module READY)
+
+## Slow/asynchronous I/O: inputs are synchronised or sampled long after they settle
+set_false_path -from [get_ports {btnC btnU btnD btnL btnR sw[*] thermal_miso thermal_drdy thermal_scl thermal_sda sioc siod}]
+set_false_path -to   [get_ports {led[*] seg[*] dp an[*] uart_tx thermal_sclk thermal_mosi thermal_cs_n thermal_scl thermal_sda thermal_rst_n sioc siod cam_reset pwdn}]
+
+
+## OV7670 on JB + JC, matched to camera 2-row header.
+## Camera pins (right to left on both rows):
+##   3.3  SCL  VS   PLK  D7  D5  D3  D1  RET
+##   GND  SDA  HS   XLK  D6  D4  D2  D0  PWDN
+## Board bottom edge left to right is JB then JC.
+
+## Pmod JB (left) - camera left side: RET/PWDN and D1/D0 D3/D2 D5/D4
+## Row toward board center = pins 1-4, row toward board edge = pins 7-10
+set_property -dict { PACKAGE_PIN A14  IOSTANDARD LVCMOS33 } [get_ports pwdn];# JB1 - PWDN
+set_property -dict { PACKAGE_PIN A16  IOSTANDARD LVCMOS33 } [get_ports {d[0]}];# JB2 - D0
+set_property -dict { PACKAGE_PIN B15  IOSTANDARD LVCMOS33 } [get_ports {d[2]}];# JB3 - D2
+set_property -dict { PACKAGE_PIN B16  IOSTANDARD LVCMOS33 } [get_ports {d[4]}];# JB4 - D4
+set_property -dict { PACKAGE_PIN A15  IOSTANDARD LVCMOS33 } [get_ports cam_reset];# JB7 - RET
+set_property -dict { PACKAGE_PIN A17  IOSTANDARD LVCMOS33 } [get_ports {d[1]}];# JB8 - D1
+set_property -dict { PACKAGE_PIN C15  IOSTANDARD LVCMOS33 } [get_ports {d[3]}];# JB9 - D3
+set_property -dict { PACKAGE_PIN C16  IOSTANDARD LVCMOS33 } [get_ports {d[5]}];# JB10 - D5
+
+## Pmod JC (right) - camera right side: D7/D6 PLK/XLK VS/HS SCL/SDA + 3.3/GND
+set_property -dict { PACKAGE_PIN K17  IOSTANDARD LVCMOS33 } [get_ports {d[6]}];# JC1 - D6
+set_property -dict { PACKAGE_PIN M18  IOSTANDARD LVCMOS33 } [get_ports xclk];# JC2 - XLK
+set_property -dict { PACKAGE_PIN N17  IOSTANDARD LVCMOS33 } [get_ports href];# JC3 - HS
+set_property -dict { PACKAGE_PIN P18  IOSTANDARD LVCMOS33 PULLUP TRUE } [get_ports siod];# JC4 - SDA
+set_property -dict { PACKAGE_PIN L17  IOSTANDARD LVCMOS33 } [get_ports {d[7]}];# JC7 - D7
+set_property -dict { PACKAGE_PIN M19  IOSTANDARD LVCMOS33 } [get_ports pclk];# JC8 - PLK
+set_property -dict { PACKAGE_PIN P17  IOSTANDARD LVCMOS33 } [get_ports cam_vsync];# JC9 - VS
+set_property -dict { PACKAGE_PIN R18  IOSTANDARD LVCMOS33 PULLUP TRUE } [get_ports sioc];# JC10 - SCL
+
+## Camera pixel clock (typical ~10-25 MHz from OV7670)
+create_clock -period 40.000 -name pclk_pin -waveform {0.000 20.000} [get_ports pclk]
+## M19 (JC8) is the N side of a clock-capable pair, so it cannot drive the BUFG directly.
+## Route it through general fabric instead; fine for a ~25 MHz pixel clock.
+set_property CLOCK_DEDICATED_ROUTE FALSE [get_nets pclk_IBUF]
+set_clock_groups -asynchronous -group [get_clocks sys_clk_pin] -group [get_clocks pclk_pin]
+
+##Pmod Header JXADC
+#set_property -dict { PACKAGE_PIN J3   IOSTANDARD LVCMOS33 } [get_ports {JXADC[0]}];#Sch name = XA1_P
+#set_property -dict { PACKAGE_PIN L3   IOSTANDARD LVCMOS33 } [get_ports {JXADC[1]}];#Sch name = XA2_P
+#set_property -dict { PACKAGE_PIN M2   IOSTANDARD LVCMOS33 } [get_ports {JXADC[2]}];#Sch name = XA3_P
+#set_property -dict { PACKAGE_PIN N2   IOSTANDARD LVCMOS33 } [get_ports {JXADC[3]}];#Sch name = XA4_P
+#set_property -dict { PACKAGE_PIN K3   IOSTANDARD LVCMOS33 } [get_ports {JXADC[4]}];#Sch name = XA1_N
+#set_property -dict { PACKAGE_PIN M3   IOSTANDARD LVCMOS33 } [get_ports {JXADC[5]}];#Sch name = XA2_N
+#set_property -dict { PACKAGE_PIN M1   IOSTANDARD LVCMOS33 } [get_ports {JXADC[6]}];#Sch name = XA3_N
+#set_property -dict { PACKAGE_PIN N1   IOSTANDARD LVCMOS33 } [get_ports {JXADC[7]}];#Sch name = XA4_N
+
+
+##VGA Connector
+set_property -dict { PACKAGE_PIN G19   IOSTANDARD LVCMOS33 } [get_ports {vgaRed[0]}]
+set_property -dict { PACKAGE_PIN H19   IOSTANDARD LVCMOS33 } [get_ports {vgaRed[1]}]
+set_property -dict { PACKAGE_PIN J19   IOSTANDARD LVCMOS33 } [get_ports {vgaRed[2]}]
+set_property -dict { PACKAGE_PIN N19   IOSTANDARD LVCMOS33 } [get_ports {vgaRed[3]}]
+set_property -dict { PACKAGE_PIN N18   IOSTANDARD LVCMOS33 } [get_ports {vgaBlue[0]}]
+set_property -dict { PACKAGE_PIN L18   IOSTANDARD LVCMOS33 } [get_ports {vgaBlue[1]}]
+set_property -dict { PACKAGE_PIN K18   IOSTANDARD LVCMOS33 } [get_ports {vgaBlue[2]}]
+set_property -dict { PACKAGE_PIN J18   IOSTANDARD LVCMOS33 } [get_ports {vgaBlue[3]}]
+set_property -dict { PACKAGE_PIN J17   IOSTANDARD LVCMOS33 } [get_ports {vgaGreen[0]}]
+set_property -dict { PACKAGE_PIN H17   IOSTANDARD LVCMOS33 } [get_ports {vgaGreen[1]}]
+set_property -dict { PACKAGE_PIN G17   IOSTANDARD LVCMOS33 } [get_ports {vgaGreen[2]}]
+set_property -dict { PACKAGE_PIN D17   IOSTANDARD LVCMOS33 } [get_ports {vgaGreen[3]}]
+set_property -dict { PACKAGE_PIN P19   IOSTANDARD LVCMOS33 } [get_ports hsync]
+set_property -dict { PACKAGE_PIN R19   IOSTANDARD LVCMOS33 } [get_ports vsync]
+
+
+##USB-RS232 Interface
+#set_property -dict { PACKAGE_PIN B18   IOSTANDARD LVCMOS33 } [get_ports RsRx]
+set_property -dict { PACKAGE_PIN A18   IOSTANDARD LVCMOS33 } [get_ports uart_tx]
+
+
+##USB HID (PS/2)
+#set_property -dict { PACKAGE_PIN C17   IOSTANDARD LVCMOS33   PULLUP true } [get_ports PS2Clk]
+#set_property -dict { PACKAGE_PIN B17   IOSTANDARD LVCMOS33   PULLUP true } [get_ports PS2Data]
+
+
+##Quad SPI Flash
+##Note that CCLK_0 cannot be placed in 7 series devices. You can access it using the
+##STARTUPE2 primitive.
+#set_property -dict { PACKAGE_PIN D18   IOSTANDARD LVCMOS33 } [get_ports {QspiDB[0]}]
+#set_property -dict { PACKAGE_PIN D19   IOSTANDARD LVCMOS33 } [get_ports {QspiDB[1]}]
+#set_property -dict { PACKAGE_PIN G18   IOSTANDARD LVCMOS33 } [get_ports {QspiDB[2]}]
+#set_property -dict { PACKAGE_PIN F18   IOSTANDARD LVCMOS33 } [get_ports {QspiDB[3]}]
+#set_property -dict { PACKAGE_PIN K19   IOSTANDARD LVCMOS33 } [get_ports QspiCSn]
+
+
+## Configuration options, can be used for all designs
+set_property CONFIG_VOLTAGE 3.3 [current_design]
+set_property CFGBVS VCCO [current_design]
+
+## SPI configuration mode options for QSPI boot, can be used for all designs
+set_property BITSTREAM.GENERAL.COMPRESS TRUE [current_design]
+set_property BITSTREAM.CONFIG.CONFIGRATE 33 [current_design]
+set_property CONFIG_MODE SPIx4 [current_design]
+
+================================================================================
+FILE: sim\mi48_model.v
+================================================================================
+`timescale 1ns / 1ps
+
+// Behavioural MI48Ax model for simulation only.
+//   I2C slave: register read/write, STATUS.BOOTING_UP for BOOT_NS after reset
+//   SPI slave (mode 0): 80 header words + 4960 pixels per frame
+//   DATA_READY: rises when a frame is ready, falls after the full frame is read
+// Pixel i of frame f = 2900 + (i % 80) + 2 * (i / 80) + f
+
+module mi48_model #(
+    parameter [6:0]   I2C_ADDR     = 7'h40,
+    parameter [7:0]   SENXOR_TYPE  = 8'h03,
+    parameter integer BOOT_NS      = 50_000,
+    parameter integer FRAME_GAP_NS = 100_000
+) (
+    input      rst_n,
+    inout      scl,
+    inout      sda,
+    input      sclk,
+    input      mosi,
+    input      cs_n,
+    output     miso,
+    output reg data_ready = 1'b0
+);
+
+    localparam integer FRAME_BITS = 5040 * 16;
+
+    reg [7:0] regs [0:255];
+    reg       booting = 1'b1;
+
+    task reset_regs;
+        integer i;
+        begin
+            for (i = 0; i < 256; i = i + 1)
+                regs[i] = 8'h00;
+            regs[8'hB1] = 8'h20;
+            regs[8'hB2] = 8'h45;   // FW_VERSION_1 (made-up 4.5)
+            regs[8'hB3] = 8'h0C;   // FW_VERSION_2
+            regs[8'hB4] = 8'h04;
+            regs[8'hBA] = SENXOR_TYPE;
+            booting = 1'b1;
+        end
+    endtask
+
+    initial reset_regs;
+    always @(negedge rst_n) reset_regs;
+    always @(posedge rst_n) begin
+        #(BOOT_NS);
+        if (rst_n)
+            booting = 1'b0;
+    end
+
+    function [7:0] read_reg(input [7:0] a);
+        read_reg = (a == 8'hB6) ? {2'b00, booting, data_ready, 4'b0000} : regs[a];
+    endfunction
+
+    // ---------------- I2C slave ----------------
+    localparam ST_IDLE = 0, ST_ADDR = 1, ST_REG = 2, ST_WDATA = 3, ST_TX = 4;
+
+    reg       sda_low = 1'b0;
+    assign sda = sda_low ? 1'b0 : 1'bz;
+
+    integer   st = ST_IDLE;
+    integer   bit_cnt = 0;
+    reg [7:0] sh = 8'd0;
+    reg [7:0] tx = 8'd0;
+    reg [7:0] ptr = 8'd0;
+    reg       tx_started = 1'b0;
+    reg       scl_d = 1'b1;
+    reg       sda_d = 1'b1;
+    integer   writes = 0;
+    integer   reads  = 0;
+
+    always @(scl or sda) begin
+        if (scl_d === 1'b1 && scl === 1'b1 && sda_d === 1'b1 && sda === 1'b0) begin
+            st = ST_ADDR;       // START / repeated START
+            bit_cnt = -1;       // the SCL fall that ends START is not a data bit
+            sda_low = 1'b0;
+        end else if (scl_d === 1'b1 && scl === 1'b1 && sda_d === 1'b0 && sda === 1'b1) begin
+            st = ST_IDLE;       // STOP
+            sda_low = 1'b0;
+        end else if (scl_d === 1'b0 && scl === 1'b1) begin
+            if (st != ST_IDLE && bit_cnt < 8)
+                sh = {sh[6:0], (sda === 1'b0) ? 1'b0 : 1'b1};
+            if (st == ST_TX && bit_cnt == 8 && sda !== 1'b0)
+                st = ST_IDLE;   // master NACK ends the read
+        end else if (scl_d === 1'b1 && scl === 1'b0 && st != ST_IDLE) begin
+            if (bit_cnt < 7) begin
+                bit_cnt = bit_cnt + 1;
+                if (st == ST_TX)
+                    sda_low = ~tx[7 - bit_cnt];
+            end else if (bit_cnt == 7) begin
+                bit_cnt = 8;
+                case (st)
+                    ST_ADDR: begin
+                        if (sh[7:1] == I2C_ADDR && rst_n === 1'b1) begin
+                            sda_low = 1'b1;
+                            if (sh[0]) begin
+                                st = ST_TX;
+                                tx = read_reg(ptr);
+                                tx_started = 1'b0;
+                            end else begin
+                                st = ST_REG;
+                            end
+                        end else begin
+                            st = ST_IDLE;
+                            sda_low = 1'b0;
+                        end
+                    end
+                    ST_REG: begin
+                        ptr = sh;
+                        sda_low = 1'b1;
+                        st = ST_WDATA;
+                    end
+                    ST_WDATA: begin
+                        regs[ptr] = sh;
+                        writes = writes + 1;
+                        $display("[%0t] MI48 write reg 0x%02h = 0x%02h", $time, ptr, sh);
+                        ptr = ptr + 1;
+                        sda_low = 1'b1;
+                    end
+                    ST_TX: sda_low = 1'b0;   // release for master ACK/NACK
+                endcase
+            end else begin
+                bit_cnt = 0;
+                sda_low = 1'b0;
+                if (st == ST_TX) begin
+                    if (tx_started) begin
+                        ptr = ptr + 1;
+                        tx = read_reg(ptr);
+                    end else begin
+                        reads = reads + 1;
+                        $display("[%0t] MI48 read  reg 0x%02h -> 0x%02h", $time, ptr, tx);
+                    end
+                    tx_started = 1'b1;
+                    sda_low = ~tx[7];
+                end
+            end
+        end
+        scl_d = scl;
+        sda_d = sda;
+    end
+
+    // ---------------- SPI frame source ----------------
+    reg [15:0] frame [0:5039];
+    integer    frame_no = 0;
+    integer    bitpos   = 0;
+
+    // Glitch injection (set from the testbench, cleared once applied):
+    // extra_edges counts as additional SCLK edges, missed_edges as lost ones.
+    integer extra_edges  = 0;
+    integer missed_edges = 0;
+
+    function [15:0] crc_step(input [15:0] crc, input [15:0] data);
+        integer k;
+        begin
+            crc_step = crc;
+            for (k = 15; k >= 0; k = k - 1)
+                crc_step = {crc_step[14:0], 1'b0} ^ ((crc_step[15] ^ data[k]) ? 16'h1021 : 16'h0000);
+        end
+    endfunction
+
+    task build_frame;
+        integer i;
+        reg [15:0] crc;
+        begin
+            for (i = 0; i < 80; i = i + 1)
+                frame[i] = 16'd0;
+            frame[0] = frame_no;
+            crc = 16'hFFFF;
+            for (i = 0; i < 4960; i = i + 1) begin
+                frame[80 + i] = 2900 + (i % 80) + 2 * (i / 80) + frame_no;
+                crc = crc_step(crc, frame[80 + i]);
+            end
+            frame[7] = crc;
+        end
+    endtask
+
+    assign miso = (!cs_n && bitpos < FRAME_BITS) ? frame[bitpos / 16][15 - (bitpos % 16)] : 1'bz;
+
+    always @(negedge sclk) begin
+        if (!cs_n) begin
+            if (bitpos == 1000 && extra_edges > 0) begin
+                bitpos = bitpos + 1 + extra_edges;
+                extra_edges = 0;
+            end else if (bitpos == 1000 && missed_edges > 0) begin
+                missed_edges = missed_edges - 1;
+            end else begin
+                bitpos = bitpos + 1;
+            end
+        end
+    end
+
+    initial begin
+        forever begin
+            wait (rst_n === 1'b1 && !booting && regs[8'hB1][1]);
+            build_frame;
+            bitpos = 0;
+            data_ready = 1'b1;
+            wait (bitpos >= FRAME_BITS || rst_n !== 1'b1);
+            data_ready = 1'b0;
+            frame_no = frame_no + 1;
+            #(FRAME_GAP_NS);
+        end
+    end
+
+endmodule
+
+================================================================================
+FILE: sim\tb_fusion.v
+================================================================================
+`timescale 1ns / 1ps
+
+// One optical frame through ov7670 + optical_sobel + RAM, one synthetic thermal frame in the
+// RAM, then one VGA frame per view written to view_<mode>.hex (one 12-bit pixel per line).
+//   optical: bright square, x 100..199, y 80..159 of 320x240
+//   thermal: hot disc, radius 8, centred on thermal pixel (60, 31)
+
+module tb_fusion;
+
+    parameter DITHER = 1'b0;   // 1: views are written with the dither on
+    parameter MARKER = 1'b0;   // 1: hot-spot marker on the disc centre, reading " 36.8C"
+
+    reg clk = 1'b0;
+    reg pclk = 1'b0;
+    always #5  clk  = ~clk;
+    always #20 pclk = ~pclk;
+
+    reg        vga_rst = 1'b1;
+    wire       video_on, p_tick, hs_raw, vs_raw;
+    wire [9:0] x, y;
+
+    vga_controller vga_c (
+        .clk_100MHz(clk), .reset(vga_rst), .hsync(hs_raw), .vsync(vs_raw),
+        .video_on(video_on), .p_tick(p_tick), .x(x), .y(y)
+    );
+
+    reg        cam_vs = 1'b0;
+    reg        href = 1'b0;
+    reg  [7:0] d = 8'd0;
+    wire [16:0] cam_addr;
+    wire [15:0] cam_data;
+    wire        cam_we;
+    wire [8:0]  cam_col;
+    wire [7:0]  cam_row;
+
+    ov7670 cam (
+        .pclk(pclk), .cam_vsync(cam_vs), .href(href), .d(d), .enable(1'b1),
+        .invert_vsync(1'b0), .swap_bytes(1'b0),
+        .wr_addr(cam_addr), .wr_data(cam_data), .wr_en(cam_we),
+        .wr_col(cam_col), .wr_row(cam_row)
+    );
+
+    wire        opt_we;
+    wire [16:0] opt_wa;
+    wire [7:0]  opt_wd;
+
+    optical_sobel sobel (
+        .pclk(pclk), .in_we(cam_we), .in_addr(cam_addr), .in_col(cam_col), .in_row(cam_row),
+        .in_rgb(cam_data), .thr(7'd48), .out_we(opt_we), .out_addr(opt_wa), .out_data(opt_wd)
+    );
+
+    wire [16:0] opt_ra;
+    wire [7:0]  opt_rd;
+
+    optical_frame_ram opt_buf (
+        .pclk(pclk), .we(opt_we), .wr_addr(opt_wa), .wr_data(opt_wd),
+        .clk(clk), .rd_addr(opt_ra), .rd_data(opt_rd)
+    );
+
+    wire [12:0] th_ra;
+    wire [15:0] th_rd;
+
+    thermal_frame_ram th_ram (
+        .clk(clk), .we_a(1'b0), .bank_a(1'b0), .addr_a(13'd0), .din_a(16'd0), .dout_a(),
+        .rd_bank(1'b0), .addr_b(th_ra), .dout_b(th_rd)
+    );
+
+    reg        frame_valid = 1'b0;
+    reg        new_frame = 1'b0;
+    reg  [1:0] mode = 2'd0;
+    wire [11:0] rgb;
+    wire        hs, vs;
+
+    fusion_view view (
+        .clk(clk), .tick(p_tick), .x(x), .y(y), .video_on(video_on),
+        .hsync_in(hs_raw), .vsync_in(vs_raw), .frame_valid(frame_valid), .new_frame(new_frame),
+        .t_min(16'd2950), .t_max(16'd3100), .mirror_x(1'b0), .flip_y(1'b0), .fixed_range(1'b0),
+        .gray(1'b0), .dither(DITHER), .mode(mode), .off_x(10'sd0), .off_y(10'sd0), .scale(8'd128),
+        .hot_valid(MARKER), .hot_col(7'd60), .hot_row(6'd31), .hot_text({4'd10, 4'd3, 4'd6, 4'd8}),
+        .rd_addr(th_ra), .rd_data(th_rd), .opt_addr(opt_ra), .opt_data(opt_rd),
+        .rgb(rgb), .hsync(hs), .vsync(vs)
+    );
+
+    // Pixel n is on rgb for the 4 clocks ending 19 clocks after its last clock on x / y
+    reg [18:0] tick_d = 19'd0;
+    reg [18:0] von_d  = 19'd0;
+    reg [9:0]  x_d [0:18];
+    reg [9:0]  y_d [0:18];
+    integer k;
+    always @(posedge clk) begin
+        tick_d <= {tick_d[17:0], p_tick};
+        von_d  <= {von_d[17:0], video_on};
+        x_d[0] <= x;
+        y_d[0] <= y;
+        for (k = 1; k < 19; k = k + 1) begin
+            x_d[k] <= x_d[k - 1];
+            y_d[k] <= y_d[k - 1];
+        end
+    end
+
+    function [15:0] opt_pixel(input integer px, input integer py);
+        begin
+            if (px >= 100 && px < 200 && py >= 80 && py < 160)
+                opt_pixel = 16'hFFFF;
+            else
+                opt_pixel = 16'h4208;
+        end
+    endfunction
+
+    task camera_frame;
+        integer r, c;
+        reg [15:0] p;
+        begin
+            @(negedge pclk) cam_vs = 1'b1;
+            repeat (20) @(negedge pclk);
+            cam_vs = 1'b0;
+            repeat (20) @(negedge pclk);
+            for (r = 0; r < 240; r = r + 1) begin
+                href = 1'b1;
+                for (c = 0; c < 320; c = c + 1) begin
+                    p = opt_pixel(c, r);
+                    d = p[15:8];
+                    @(negedge pclk);
+                    d = p[7:0];
+                    @(negedge pclk);
+                end
+                href = 1'b0;
+                repeat (20) @(negedge pclk);
+            end
+        end
+    endtask
+
+    task capture(input [1:0] m);
+        integer fd, count;
+        reg [8*16-1:0] name;
+        begin
+            mode = m;
+            name = "view_0.hex";
+            name[39:32] = "0" + m;
+            fd = $fopen(name, "w");
+            count = 0;
+            repeat (500000) @(posedge clk);   // let the new view reach the pipeline output
+            while (count < 307200) begin
+                @(posedge clk);
+                if (tick_d[18] && von_d[18] && (count > 0 || (x_d[18] == 0 && y_d[18] == 0))) begin
+                    $fdisplay(fd, "%03x", rgb);
+                    count = count + 1;
+                end
+            end
+            $fclose(fd);
+        end
+    endtask
+
+    integer tx, ty, dx, dy;
+    initial begin
+        for (ty = 0; ty < 62; ty = ty + 1)
+            for (tx = 0; tx < 80; tx = tx + 1) begin
+                dx = tx - 60;
+                dy = ty - 31;
+                th_ram.mem[ty * 80 + tx] = (dx * dx + dy * dy <= 64) ? 16'd3100 : 16'd2950;
+            end
+
+        repeat (8) @(posedge clk);
+        vga_rst = 1'b0;
+
+        camera_frame;
+        camera_frame;
+
+        @(posedge clk);
+        frame_valid <= 1'b1;
+        new_frame   <= 1'b1;
+        @(posedge clk);
+        new_frame   <= 1'b0;
+        repeat (100) @(posedge clk);
+
+        capture(2'd0);
+        capture(2'd1);
+        capture(2'd2);
+        capture(2'd3);
+        $display("tb_fusion done");
+        $finish;
+    end
+
+endmodule
+
+================================================================================
+FILE: sim\tb_hotspot.v
+================================================================================
+`timescale 1ns / 1ps
+
+// thermal_hotspot: first frame sets the box, the reading is the 12-frame average, the box
+// stays put inside the margin and moves only at the end of a 12-frame window.
+
+module tb_hotspot;
+
+    reg clk = 1'b0;
+    always #5 clk = ~clk;
+
+    reg         reset = 1'b1;
+    reg         rd_start = 1'b0, frame_done = 1'b0, we = 1'b0;
+    reg  [12:0] addr = 13'd0;
+    reg  [15:0] data = 16'd0;
+    wire        valid;
+    wire [6:0]  col;
+    wire [5:0]  row;
+    wire [15:0] text;
+
+    thermal_hotspot dut (
+        .clk(clk), .reset(reset), .rd_start(rd_start), .frame_done(frame_done),
+        .we(we), .addr(addr), .data(data), .valid(valid), .col(col), .row(row), .text(text)
+    );
+
+    integer errors = 0;
+
+    task check(input [8*24-1:0] what, input integer got, input integer expected);
+        if (got !== expected) begin
+            errors = errors + 1;
+            $display("FAIL %0s: got %0d (0x%0h), expected %0d (0x%0h)", what, got, got, expected, expected);
+        end
+    endtask
+
+    // One frame: base everywhere, pixel a1 = v1, pixel a2 = v2
+    task frame(input integer base, input integer a1, input integer v1, input integer a2, input integer v2);
+        integer i;
+        begin
+            @(negedge clk) rd_start = 1'b1;
+            @(negedge clk) rd_start = 1'b0;
+            for (i = 0; i < 4960; i = i + 1) begin
+                we   = 1'b1;
+                addr = i;
+                data = (i == a1) ? v1 : (i == a2) ? v2 : base;
+                @(negedge clk);
+            end
+            we = 1'b0;
+            repeat (4) @(negedge clk);
+            frame_done = 1'b1;
+            @(negedge clk) frame_done = 1'b0;
+            repeat (200) @(negedge clk);
+        end
+    endtask
+
+    localparam integer A = 31 * 80 + 60;   // col 60, row 31
+    localparam integer B = 10 * 80 + 5;    // col 5, row 10
+    integer n;
+
+    initial begin
+        repeat (4) @(negedge clk);
+        reset = 1'b0;
+
+        // first frame sets the box: 310.0 K = 36.8 C
+        frame(2950, A, 3100, -1, 0);
+        check("valid", valid, 1);
+        check("col", col, 60);
+        check("row", row, 31);
+        check("text 36.8", text, {4'd10, 4'd3, 4'd6, 4'd8});
+
+        // 12 frames: box pixel alternates 309.0 / 311.2 (mean 310.1), another pixel is
+        // hotter but inside the 1 K margin -> box stays, reading is the average 36.9
+        for (n = 0; n < 11; n = n + 1) begin
+            frame(2950, A, (n % 2) ? 3112 : 3090, B, 3120);
+            check("no change mid-window", {col, row, text}, {7'd60, 6'd31, 4'd10, 4'd3, 4'd6, 4'd8});
+        end
+        frame(2950, A, 3112, B, 3120);
+        check("col stays", col, 60);
+        check("row stays", row, 31);
+        check("text avg 36.9", text, {4'd10, 4'd3, 4'd6, 4'd9});
+
+        // another pixel well above the box pixel: moves only when the window ends
+        for (n = 0; n < 11; n = n + 1)
+            frame(2950, A, 3100, B, 4000);
+        check("col before window end", col, 60);
+        frame(2950, A, 3100, B, 4000);
+        check("col moved", col, 5);
+        check("row moved", row, 10);
+        check("text 126.8", text, {4'd1, 4'd2, 4'd6, 4'd8});
+
+        // below zero, after a reset: 265.0 K = -8.2 C
+        @(negedge clk) reset = 1'b1;
+        @(negedge clk) reset = 1'b0;
+        check("valid cleared", valid, 0);
+        frame(2600, B, 2650, -1, 0);
+        check("text -8.2", text, {4'd10, 4'd11, 4'd8, 4'd2});
+        check("col", col, 5);
+
+        if (errors == 0)
+            $display("PASS");
+        else
+            $display("FAILED with %0d errors", errors);
+        $finish;
+    end
+
+endmodule
+
+================================================================================
+FILE: sim\tb_thermal_capture.v
+================================================================================
+`timescale 1ns / 1ps
+
+// MI48 bring-up + SPI capture against the behavioural model.
+// Checks: register writes (all on-chip filters on), FRAME_MODE readback, SENXOR_TYPE, firmware version, full frames in the
+// RAM bank, min/max/centre, and recovery from SCLK glitches:
+//   1 extra edge   -> frame still aligned, data shifted, not detected (no CRC check)
+//   48 extra edges -> DATA_READY falls early, frame dropped (sync_early)
+//   20 missed edges-> DATA_READY stays high, reader realigns (sync_late)
+
+module tb_thermal_capture;
+
+    reg clk = 1'b0;
+    always #5 clk = ~clk;
+
+    reg reset = 1'b1;
+
+    wire scl, sda;
+    pullup (scl);
+    pullup (sda);
+
+    wire rst_n, sclk, mosi, miso, cs_n, drdy;
+    wire config_done, i2c_error;
+    wire [7:0] sensor_type, frame_mode;
+    wire [15:0] fw_version;
+
+    mi48_ctrl #(
+        .FRAME_RATE_DIV(8'd4),
+        .QUARTER_TICKS(10),
+        .RESET_CYCLES(100),
+        .BOOT_CYCLES(1_000),
+        .POLL_CYCLES(2_000),
+        .RETRY_CYCLES(2_000),
+        .I2C_TIMEOUT(100_000),
+        .INIT_CYCLES(1_000)
+    ) ctrl (
+        .clk(clk),
+        .reset(reset),
+        .filters(4'b1111),
+        .thermal_rst_n(rst_n),
+        .scl(scl),
+        .sda(sda),
+        .config_done(config_done),
+        .i2c_error(i2c_error),
+        .sensor_type(sensor_type),
+        .frame_mode(frame_mode),
+        .fw_version(fw_version)
+    );
+
+    wire        pix_we;
+    wire [12:0] pix_addr;
+    wire [15:0] pix_data;
+    wire        frame_done;
+    wire [15:0] frame_count, frame_min, frame_max, frame_center;
+    wire        sync_early, sync_late;
+
+    mi48_spi_reader #(
+        .SCLK_HALF(3),
+        .CS_SETUP(4),
+        .DONE_TIMEOUT(1_000)
+    ) reader (
+        .clk(clk),
+        .reset(reset),
+        .enable(config_done),
+        .has_header(~frame_mode[5]),
+        .data_ready(drdy),
+        .miso(miso),
+        .sclk(sclk),
+        .cs_n(cs_n),
+        .mosi(mosi),
+        .pix_we(pix_we),
+        .pix_addr(pix_addr),
+        .pix_data(pix_data),
+        .frame_done(frame_done),
+        .frame_count(frame_count),
+        .frame_min(frame_min),
+        .frame_max(frame_max),
+        .frame_center(frame_center),
+        .sync_early(sync_early),
+        .sync_late(sync_late)
+    );
+
+    reg wr_bank = 1'b0;
+    always @(posedge clk)
+        if (frame_done)
+            wr_bank <= ~wr_bank;
+
+    wire [15:0] ram_dout;
+    reg  [12:0] ram_addr_b = 13'd0;
+
+    wire        a_we, a_bank;
+    wire [12:0] a_addr;
+    wire [15:0] a_din, a_dout, filt_min, filt_max;
+
+    // seed = 1: the filter passes samples through, so the RAM holds the raw frame
+    thermal_filter filt (
+        .clk(clk),
+        .seed(1'b1),
+        .motion_wide(1'b0),
+        .disp_bank(~wr_bank),
+        .wr_bank(wr_bank),
+        .frame_done(frame_done),
+        .pix_we(pix_we),
+        .pix_addr(pix_addr),
+        .pix_data(pix_data),
+        .a_we(a_we),
+        .a_bank(a_bank),
+        .a_addr(a_addr),
+        .a_din(a_din),
+        .a_dout(a_dout),
+        .frame_min(filt_min),
+        .frame_max(filt_max)
+    );
+
+    thermal_frame_ram ram (
+        .clk(clk),
+        .we_a(a_we),
+        .bank_a(a_bank),
+        .addr_a(a_addr),
+        .din_a(a_din),
+        .dout_a(a_dout),
+        .rd_bank(~wr_bank),
+        .addr_b(ram_addr_b),
+        .dout_b(ram_dout)
+    );
+
+    mi48_model #(
+        .SENXOR_TYPE(8'h03),
+        .BOOT_NS(50_000),
+        .FRAME_GAP_NS(100_000)
+    ) sensor (
+        .rst_n(rst_n),
+        .scl(scl),
+        .sda(sda),
+        .sclk(sclk),
+        .mosi(mosi),
+        .cs_n(cs_n),
+        .miso(miso),
+        .data_ready(drdy)
+    );
+
+    integer errors = 0;
+
+    task check(input [255:0] what, input [31:0] got, input [31:0] expected);
+        begin
+            if (got !== expected) begin
+                errors = errors + 1;
+                $display("FAIL %0s: got %0d (0x%0h), expected %0d (0x%0h)", what, got, got, expected, expected);
+            end
+        end
+    endtask
+
+    function [15:0] expected_pixel(input integer i, input integer f);
+        expected_pixel = 2900 + (i % 80) + 2 * (i / 80) + f;
+    endfunction
+
+    task wait_frame;
+        begin
+            @(posedge frame_done);
+            @(posedge clk);
+            #1;
+        end
+    endtask
+
+    // Frame just completed was written to the bank before the toggle, which is
+    // the bank port B reads (rd_bank = ~wr_bank). The IP has 1-cycle read latency.
+    task check_frame;
+        integer i, f;
+        begin
+            f = frame_count;
+            for (i = 0; i < 4960; i = i + 1) begin
+                ram_addr_b = i;
+                @(posedge clk);
+                @(posedge clk);
+                #1;
+                check("pixel", ram_dout, expected_pixel(i, f));
+            end
+            check("frame_min", frame_min, expected_pixel(0, f));
+            check("frame_max", frame_max, expected_pixel(4959, f));
+            check("frame_center", frame_center, expected_pixel(31 * 80 + 40, f));
+            check("filter min", filt_min, expected_pixel(0, f));
+            check("filter max", filt_max, expected_pixel(4959, f));
+            $display("[%0t] frame %0d checked (min %0d, max %0d, centre %0d)",
+                     $time, f, frame_min, frame_max, frame_center);
+        end
+    endtask
+
+    integer last;
+
+    initial begin
+        #200;
+        reset = 1'b0;
+
+        wait (config_done);
+        $display("[%0t] config_done, SENXOR_TYPE=0x%02h FRAME_MODE=0x%02h", $time, sensor_type, frame_mode);
+        check("frame_mode", frame_mode, 8'h02);
+        check("sensor_type", sensor_type, 8'h03);
+        check("frame_rate reg", sensor.regs[8'hB4], 8'h04);
+        check("fw_version", fw_version, 16'h450C);
+        check("temporal strength lsb", sensor.regs[8'hD1], 8'd50);
+        check("temporal strength msb", sensor.regs[8'hD2], 8'd0);
+        check("filter_control reg", sensor.regs[8'hD0], 8'h67);
+        check("i2c_error", i2c_error, 1'b0);
+
+        wait_frame;
+        check_frame;
+        check("frame 0 count", frame_count, 0);
+
+        wait_frame;
+        check_frame;
+        check("frame 1 count", frame_count, 1);
+
+        // One extra edge: still aligned by DATA_READY, but the data is shifted.
+        sensor.extra_edges = 1;
+        wait_frame;
+        check("1-bit slip sync flags", {sync_early, sync_late}, 2'b00);
+        $display("[%0t] 1-bit slip: frame %0d not flagged (no CRC check)", $time, frame_count);
+
+        wait_frame;
+        check_frame;
+        last = frame_count;
+
+        // Many extra edges: DATA_READY falls early, frame dropped.
+        sensor.extra_edges = 48;
+        wait_frame;
+        check("sync_early", sync_early, 1'b1);
+        check("frame after early drop", frame_count, last + 2);
+        check_frame;
+        $display("[%0t] early DATA_READY: frame dropped, recovered at frame %0d", $time, frame_count);
+        last = frame_count;
+
+        // Missed edges: DATA_READY stays high, reader drains and realigns.
+        sensor.missed_edges = 20;
+        wait_frame;
+        check("sync_late", sync_late, 1'b1);
+        check("frame after late drop", frame_count, last + 2);
+        check_frame;
+        $display("[%0t] late DATA_READY: frame dropped, recovered at frame %0d", $time, frame_count);
+
+        repeat (50) @(posedge clk);
+        check("drdy released", drdy, 1'b0);
+
+        if (errors == 0)
+            $display("PASS");
+        else
+            $display("FAILED with %0d errors", errors);
+        $finish;
+    end
+
+    initial begin
+        #60_000_000;
+        $display("FAIL: timeout (config_done=%b i2c_error=%b)", config_done, i2c_error);
+        $finish;
+    end
+
+endmodule
+
+================================================================================
+FILE: src\fusion_cal.v
+================================================================================
+`timescale 1ns / 1ps
+
+// Alignment settings on the buttons. A held button repeats at ~12 Hz, which also takes
+// care of contact bounce. They act on the thermal image; the optical image fills the screen.
+//   cal_alt = 0: U/D/L/R move the thermal image up/down/left/right
+//   cal_alt = 1: U/D zoom the thermal image in/out, L/R lower/raise the edge threshold
+// reset (btnC with sw[15] on) puts everything back to the defaults: offsets centred, and
+// the earlier alignment (optical zoom 114) converted to a thermal zoom of 144 = 128 * 128 / 114.
+
+module fusion_cal #(
+    parameter signed [9:0] OFF_X_INIT = 10'sd0,
+    parameter signed [9:0] OFF_Y_INIT = 10'sd0,
+    parameter        [7:0] SCALE_INIT = 8'd144,
+    parameter        [6:0] THR_INIT   = 7'd45
+) (
+    input                   clk,
+    input                   reset,
+    input                   btnU,
+    input                   btnD,
+    input                   btnL,
+    input                   btnR,
+    input                   cal_alt,
+    output reg signed [9:0] off_x = OFF_X_INIT,
+    output reg signed [9:0] off_y = OFF_Y_INIT,
+    output reg        [7:0] scale = SCALE_INIT,
+    output reg        [6:0] thr   = THR_INIT
+);
+
+    localparam signed [9:0] OFF_LIMIT = 10'sd300;
+    localparam [7:0]        SCALE_MIN = 8'd32;
+    localparam [6:0]        THR_MIN   = 7'd4;
+
+    reg [1:0] u_s = 2'd0, d_s = 2'd0, l_s = 2'd0, r_s = 2'd0;
+    always @(posedge clk) begin
+        u_s <= {u_s[0], btnU};
+        d_s <= {d_s[0], btnD};
+        l_s <= {l_s[0], btnL};
+        r_s <= {r_s[0], btnR};
+    end
+
+    reg  [22:0] rep  = 23'd0;
+    wire        step = &rep;
+
+    always @(posedge clk) begin
+        rep <= rep + 1'b1;
+
+        if (reset) begin
+            off_x <= OFF_X_INIT;
+            off_y <= OFF_Y_INIT;
+            scale <= SCALE_INIT;
+            thr   <= THR_INIT;
+        end else if (step) begin
+            if (!cal_alt) begin
+                // The offset is added to the read address, so the image moves the other way
+                if (u_s[1] && off_y < OFF_LIMIT)
+                    off_y <= off_y + 1'b1;
+                if (d_s[1] && off_y > -OFF_LIMIT)
+                    off_y <= off_y - 1'b1;
+                if (l_s[1] && off_x < OFF_LIMIT)
+                    off_x <= off_x + 1'b1;
+                if (r_s[1] && off_x > -OFF_LIMIT)
+                    off_x <= off_x - 1'b1;
+            end else begin
+                if (u_s[1] && scale > SCALE_MIN)
+                    scale <= scale - 1'b1;
+                if (d_s[1] && scale != 8'hFF)
+                    scale <= scale + 1'b1;
+                if (l_s[1] && thr > THR_MIN)
+                    thr <= thr - 1'b1;
+                if (r_s[1] && thr != 7'h7F)
+                    thr <= thr + 1'b1;
+            end
+        end
+    end
+
+endmodule
+
+================================================================================
+FILE: src\fusion_view.v
+================================================================================
+`timescale 1ns / 1ps
+
+// Fused VGA output. The optical frame is the screen reference: the full 320x240 at 2x.
+// The OV7670 is mounted turned 90 degrees clockwise, so its frame is shown flipped vertically
+// (camera col = x / 2, row = 239 - y / 2).
+// The thermal image is aligned onto it: thermal_upscale applies scale (zoom, 128 = 8x) and
+// off_x / off_y. Outside the thermal frame the thermal colour is black.
+//
+// mode: 0 = thermal
+//       1 = optical grayscale
+//       2 = thermal + optical Sobel edges
+//       3 = optical grayscale, palette colour where the level is HOT_LEVEL or more
+//
+// Range scaling, as in the thermal-only design: frame min/max smoothed over frames (1/4 per frame),
+// applied only when it moves more than HYST, widened to at least MIN_SPAN, and a serial
+// divider gives scale_t = 63 * 65536 / span, so level = diff * scale_t >> 16.
+//
+// dither: the VGA DAC has 4 bits per channel. A 2x2 ordered pattern (0 2 / 3 1 on the low
+// bits of x and y) is added before the low 2 bits are dropped, so the 6-bit optical luma
+// and 2 more bits of the thermal level show as the average of neighbouring pixels. One
+// camera pixel is 2x2 screen pixels, so it holds exactly one pattern.
+//
+// Hot-spot marker (not in mode 1): a black and white box around the hottest thermal pixel
+// with its temperature above it (below it near the top of the screen). hot_* come from
+// thermal_hotspot and are taken over in vertical blanking. The box is drawn by
+// thermal_upscale; the label position is where the hot pixel was found on screen in the
+// previous VGA frame.
+//
+// Latency from x / y to rgb is 19 clocks, and hsync / vsync are delayed to match:
+//   thermal: 15 upscale, 1 diff, 1 level
+//   optical: 3 address, 2 RAM, delayed 12 so Y arrives with the level
+//   then 1 base colour, 1 edge overlay
+//   marker: box 15 + 3, label 2 + 16, both put on in the last stage
+
+module fusion_view (
+    input                    clk,
+    input                    tick,
+    input             [9:0]  x,
+    input             [9:0]  y,
+    input                    video_on,
+    input                    hsync_in,
+    input                    vsync_in,
+    input                    frame_valid,
+    input                    new_frame,      // one-cycle pulse: t_min / t_max hold the frame just accepted
+    input             [15:0] t_min,
+    input             [15:0] t_max,
+    input                    mirror_x,
+    input                    flip_y,
+    input                    fixed_range,    // 15.0 .. 40.5 C instead of frame min/max
+    input                    gray,           // grayscale instead of colour palette
+    input                    dither,         // ordered dither to the 4-bit DAC
+    input             [1:0]  mode,
+    input  signed     [9:0]  off_x,          // thermal offset, 1/8 thermal pixel
+    input  signed     [9:0]  off_y,
+    input             [7:0]  scale,          // thermal zoom, 128 = 8x; larger shrinks it
+    input                    hot_valid,      // hot-spot marker from thermal_hotspot
+    input             [6:0]  hot_col,
+    input             [5:0]  hot_row,
+    input             [15:0] hot_text,
+    output            [12:0] rd_addr,
+    input             [15:0] rd_data,
+    output reg        [16:0] opt_addr = 17'd0,
+    input             [7:0]  opt_data,
+    output reg        [11:0] rgb = 12'd0,
+    output                   hsync,
+    output                   vsync
+);
+
+    localparam [15:0] FIXED_MIN = 16'd2882;   // 15.0 C in 0.1 K; span 255 = 25.5 C
+    localparam [15:0] HYST      = 16'd6;      // 0.6 K
+    localparam [15:0] MIN_SPAN  = 16'd50;     // 5.0 K
+    localparam [5:0]  HOT_LEVEL = 6'd40;
+
+    localparam integer SYNC_DELAY = 18;       // the controller's sync is already 1 clock late
+    localparam integer OPT_DELAY  = 12;
+
+    wire [15:0] t;
+    wire        t_valid;
+
+    // Marker settings, changed only in vertical blanking
+    reg        m_on   = 1'b0;
+    reg [6:0]  m_col  = 7'd0;
+    reg [5:0]  m_row  = 6'd0;
+    reg [15:0] m_text = 16'd0;
+    wire [1:0] box;
+    wire       hit;
+
+    thermal_upscale upscale (
+        .clk(clk),
+        .tick(tick),
+        .x(x),
+        .y(y),
+        .mirror_x(mirror_x),
+        .flip_y(flip_y),
+        .zoom(scale),
+        .off_x(off_x),
+        .off_y(off_y),
+        .hot_on(m_on),
+        .hot_col(m_col),
+        .hot_row(m_row),
+        .rd_addr(rd_addr),
+        .rd_data(rd_data),
+        .t(t),
+        .valid(t_valid),
+        .box(box),
+        .hit(hit)
+    );
+
+    // Label position: the first screen pixel of the hot thermal pixel in this VGA frame
+    // (hit is 3 clocks behind x / y, under one pixel). The label goes 28 lines above it,
+    // or 24 below when there is no room, and is kept on the screen sideways.
+    reg       found  = 1'b0;
+    reg [9:0] hit_x  = 10'd0;
+    reg [9:0] hit_y  = 10'd0;
+    reg       txt_on = 1'b0;
+    reg [9:0] txt_x  = 10'd0;
+    reg [9:0] txt_y  = 10'd0;
+
+    always @(posedge clk) begin
+        if (y == 10'd480) begin
+            m_on   <= hot_valid && frame_valid && (mode != 2'd1);
+            m_col  <= hot_col;
+            m_row  <= hot_row;
+            m_text <= hot_text;
+            txt_on <= found;
+            txt_x  <= (hit_x < 10'd10)  ? 10'd0 :
+                      (hit_x > 10'd574) ? 10'd564 : hit_x - 10'd10;
+            txt_y  <= (hit_y >= 10'd30) ? hit_y - 10'd28 : hit_y + 10'd24;
+        end else if (y == 10'd500) begin
+            found <= 1'b0;
+        end else if (hit && !found && (x < 10'd640) && (y < 10'd480)) begin
+            found <= 1'b1;
+            hit_x <= x;
+            hit_y <= y;
+        end
+    end
+
+    wire txt_bg;
+    wire txt_fg;
+
+    marker_text label (
+        .clk(clk),
+        .on(txt_on && m_on),
+        .x(x),
+        .y(y),
+        .tx(txt_x),
+        .ty(txt_y),
+        .chars(m_text),
+        .bg(txt_bg),
+        .fg(txt_fg)
+    );
+
+    // Delays to the base colour stage (18 clocks after x / y): the box comes with t_valid
+    // (15) and is cut to the thermal frame; the label comes 2 clocks after x / y.
+    reg [1:0]  box_1 = 2'd0, box_2 = 2'd0, box_q = 2'd0;
+    reg [15:0] bg_d  = 16'd0;
+    reg [15:0] fg_d  = 16'd0;
+    wire       txt_bg_q = bg_d[15];
+    wire       txt_fg_q = fg_d[15];
+
+    // Range smoothing. min_f / max_f are the frame min/max averaged over frames, with
+    // 4 fractional bits. min_a / max_a are what is applied.
+    reg [19:0] min_f = 20'd0;
+    reg [19:0] max_f = 20'd0;
+    reg [15:0] min_a = 16'd0;
+    reg [15:0] max_a = 16'd0;
+    reg        primed = 1'b0;
+
+    wire signed [20:0] min_err = $signed({1'b0, t_min, 4'd0}) - $signed({1'b0, min_f});
+    wire signed [20:0] max_err = $signed({1'b0, t_max, 4'd0}) - $signed({1'b0, max_f});
+    wire        [15:0] min_e   = min_f[19:4];
+    wire        [15:0] max_e   = max_f[19:4];
+    wire        [15:0] min_dif = (min_e > min_a) ? min_e - min_a : min_a - min_e;
+    wire        [15:0] max_dif = (max_e > max_a) ? max_e - max_a : max_a - max_e;
+
+    always @(posedge clk) begin
+        if (!frame_valid) begin
+            primed <= 1'b0;
+        end else if (new_frame) begin
+            primed <= 1'b1;
+            if (!primed) begin
+                min_f <= {t_min, 4'd0};
+                max_f <= {t_max, 4'd0};
+                min_a <= t_min;
+                max_a <= t_max;
+            end else begin
+                min_f <= min_f + {{1{min_err[20]}}, min_err[20:2]};
+                max_f <= max_f + {{1{max_err[20]}}, max_err[20:2]};
+                if (min_dif > HYST || max_dif > HYST) begin
+                    min_a <= min_e;
+                    max_a <= max_e;
+                end
+            end
+        end
+    end
+
+    // Target range: applied range widened to MIN_SPAN around its centre, or the fixed range.
+    wire [15:0] span_a   = (max_a > min_a) ? max_a - min_a : 16'd0;
+    wire [15:0] pad      = (MIN_SPAN - span_a) >> 1;
+    wire        widen    = span_a < MIN_SPAN;
+    wire [15:0] auto_lo  = widen ? ((min_a > pad) ? min_a - pad : 16'd0) : min_a;
+    wire [15:0] auto_rng = widen ? MIN_SPAN : span_a;
+
+    // Registered for timing; these only change between frames
+    reg [15:0] tgt_lo  = 16'd0;
+    reg [15:0] tgt_rng = 16'd1;
+    always @(posedge clk) begin
+        tgt_lo  <= fixed_range ? FIXED_MIN : auto_lo;
+        tgt_rng <= fixed_range ? 16'd255 : auto_rng;
+    end
+
+    // Serial restoring divider: scale_t = (63 << 16) / tgt_rng, 22 clocks. min_q, rng_q
+    // and scale_t switch together when it finishes. It only starts in vertical blanking,
+    // so the range never changes part-way down the screen (new_frame comes at the start
+    // of blanking; this also covers the fixed_range switch).
+    reg [15:0] min_q    = 16'd0;
+    reg [15:0] rng_q    = 16'd0;
+    reg [16:0] scale_t  = 17'd0;
+    reg [15:0] lo_div   = 16'd0;
+    reg [15:0] den      = 16'd1;
+    reg [21:0] num      = 22'd0;
+    reg [21:0] quo      = 22'd0;
+    reg [16:0] rem      = 17'd0;
+    reg [4:0]  div_cnt  = 5'd0;
+    reg        div_busy = 1'b0;
+
+    wire [16:0] trial = {rem[15:0], num[21]};
+    wire        ge    = (trial >= {1'b0, den});
+    wire [16:0] rem_n = ge ? trial - {1'b0, den} : trial;
+    wire [21:0] quo_n = {quo[20:0], ge};
+    wire        vblank = (y >= 10'd480);
+
+    always @(posedge clk) begin
+        if (!div_busy) begin
+            if (vblank && (tgt_lo != min_q || tgt_rng != rng_q)) begin
+                lo_div   <= tgt_lo;
+                den      <= tgt_rng;
+                num      <= 22'd4128768;   // 63 << 16
+                quo      <= 22'd0;
+                rem      <= 17'd0;
+                div_cnt  <= 5'd22;
+                div_busy <= 1'b1;
+            end
+        end else begin
+            rem     <= rem_n;
+            quo     <= quo_n;
+            num     <= {num[20:0], 1'b0};
+            div_cnt <= div_cnt - 1'b1;
+            if (div_cnt == 5'd1) begin
+                min_q    <= lo_div;
+                rng_q    <= den;
+                scale_t  <= quo_n[16:0];
+                div_busy <= 1'b0;
+            end
+        end
+    end
+
+    // Dither pattern for the pixel at each stage: x[0] / y[0] delayed with the pipeline.
+    // bay_t goes with diff_q (16 clocks after x / y), bay_o with level_q and the optical
+    // pixel (17 clocks).
+    reg [16:0] x0_d = 17'd0;
+    reg [16:0] y0_d = 17'd0;
+    always @(posedge clk) begin
+        x0_d <= {x0_d[15:0], x[0]};
+        y0_d <= {y0_d[15:0], y[0]};
+    end
+    wire [1:0] bay_t = dither ? {x0_d[15] ^ y0_d[15], y0_d[15]} : 2'd0;
+    wire [1:0] bay_o = dither ? {x0_d[16] ^ y0_d[16], y0_d[16]} : 2'd0;
+
+    // diff clamped to the range, then * scale_t >> 16 (one DSP block). level_q is the plain
+    // level, for the hot threshold and the edge polarity; level_d has the dither added to
+    // 2 more bits of the product and picks the colour.
+    reg [15:0] diff_q  = 16'd0;
+    reg [5:0]  level_q = 6'd0;
+    reg [5:0]  level_d = 6'd0;
+
+    wire [15:0] diff_raw = (t > min_q) ? t - min_q : 16'd0;
+    wire [15:0] diff     = (diff_raw > rng_q) ? rng_q : diff_raw;
+    wire [32:0] prod     = diff_q * scale_t;
+    wire        over     = (prod[32:16] > 17'd63);
+    wire [5:0]  level    = over ? 6'd63 : prod[21:16];
+    wire [8:0]  lvl_sum  = {1'b0, prod[21:14]} + {7'd0, bay_t};
+    wire [5:0]  level_dn = (over || lvl_sum[8]) ? 6'd63 : lvl_sum[7:2];
+
+    reg [1:0] tv_d = 2'b00;
+
+    always @(posedge clk) begin
+        diff_q  <= diff;
+        level_q <= level;
+        level_d <= level_dn;
+        tv_d    <= {tv_d[0], t_valid};
+    end
+
+    wire in_frame = tv_d[1];   // thermal valid, aligned with level_q
+
+    always @(posedge clk) begin
+        box_1 <= box;
+        box_2 <= box_1;
+        box_q <= in_frame ? box_2 : 2'd0;
+        bg_d  <= {bg_d[14:0], txt_bg};
+        fg_d  <= {fg_d[14:0], txt_fg};
+    end
+
+    // Optical address: screen / 2, flipped vertically to the camera's layout. The stages
+    // match the thermal pipeline timing; opt_ok is kept for frames that don't fill the screen.
+    reg        [9:0]  mx     = 10'd0;
+    reg        [9:0]  my     = 10'd0;
+    reg signed [11:0] ox     = 12'sd0;
+    reg signed [11:0] oy     = 12'sd0;
+    reg               opt_ok = 1'b0;
+
+    // Flipped vertically: screen-side row v is camera row 239 - v
+    wire [7:0] cam_row = 8'd239 - oy[7:0];
+
+    always @(posedge clk) begin
+        mx <= x;
+        my <= y;
+        ox <= $signed({3'b000, mx[9:1]});
+        oy <= $signed({3'b000, my[9:1]});
+        opt_ok   <= (ox >= 12'sd0) && (ox < 12'sd320) && (oy >= 12'sd0) && (oy < 12'sd240);
+        opt_addr <= {1'b0, cam_row, 8'd0} + {3'b000, cam_row, 6'd0} + {8'd0, ox[8:0]};
+    end
+
+    // opt_ok is 2 clocks ahead of opt_data
+    reg [8:0] opt_dly [0:OPT_DELAY - 1];
+    reg [1:0] ok_d = 2'b00;
+    integer i;
+    initial
+        for (i = 0; i < OPT_DELAY; i = i + 1)
+            opt_dly[i] = 9'd0;
+
+    always @(posedge clk) begin
+        ok_d <= {ok_d[0], opt_ok};
+        opt_dly[0] <= {ok_d[1], opt_data};
+        for (i = 1; i < OPT_DELAY; i = i + 1)
+            opt_dly[i] <= opt_dly[i - 1];
+    end
+
+    wire [8:0] opt_px    = opt_dly[OPT_DELAY - 1];
+    wire       opt_valid = opt_px[8];
+    wire [6:0] luma_sum  = {1'b0, opt_px[7:2]} + {5'd0, bay_o};
+    wire [3:0] luma      = !opt_valid  ? 4'd0 :
+                           luma_sum[6] ? 4'hF : luma_sum[5:2];
+    wire [1:0] edge_e    = opt_valid ? opt_px[1:0] : 2'd0;
+
+    // Heat palette: 4 linear segments of 16 levels
+    wire [3:0] f = level_d[3:0];
+    reg  [11:0] heat;
+    always @(*) begin
+        case (level_d[5:4])
+            2'd0:    heat = {1'b0, f[3:1], 4'd0, f};
+            2'd1:    heat = {1'b1, f[3:1], 4'd0, ~f};
+            2'd2:    heat = {4'hF, f, 4'd0};
+            default: heat = {4'hF, 4'hF, f};
+        endcase
+    end
+
+    // Grayscale shows 4 of the 6 level bits, so it is dithered from the plain level
+    wire [6:0]  tg_sum     = {1'b0, level_q} + {5'd0, bay_o};
+    wire [3:0]  t_gray     = tg_sum[6] ? 4'hF : tg_sum[5:2];
+
+    wire [11:0] thermal_px = !frame_valid ? 12'h222 :
+                             !in_frame    ? 12'h000 :
+                             gray         ? {3{t_gray}} : heat;
+    wire [11:0] gray_px    = {3{luma}};
+
+    // stage: base colour for the mode, and how much edge goes on top of it
+    reg  [11:0] base_q = 12'd0;
+    reg  [3:0]  amt_q  = 4'd0;
+    reg         dark_q = 1'b0;
+
+    always @(posedge clk) begin
+        case (mode)
+            2'd0:    base_q <= thermal_px;
+            2'd1:    base_q <= gray_px;
+            2'd2:    base_q <= thermal_px;
+            default: base_q <= (frame_valid && in_frame && level_q >= HOT_LEVEL) ? thermal_px : gray_px;
+        endcase
+
+        if (mode != 2'd2)
+            amt_q <= 4'd0;
+        else
+            case (edge_e)
+                2'd0:    amt_q <= 4'd0;
+                2'd1:    amt_q <= 4'd5;
+                2'd2:    amt_q <= 4'd10;
+                default: amt_q <= 4'd15;
+            endcase
+
+        // Bright edges vanish on the white-hot end and dark ones on the cold end
+        dark_q <= in_frame && level_q[5];
+    end
+
+    function [3:0] edge_mix(input [3:0] c, input [3:0] amt, input dark);
+        reg [4:0] sum;
+        begin
+            sum = {1'b0, c} + {1'b0, amt};
+            if (dark)
+                edge_mix = (c > amt) ? c - amt : 4'd0;
+            else
+                edge_mix = sum[4] ? 4'hF : sum[3:0];
+        end
+    endfunction
+
+    // Sync and blanking delayed to match the image
+    reg [SYNC_DELAY - 1:0] hs_d  = {SYNC_DELAY{1'b0}};
+    reg [SYNC_DELAY - 1:0] vs_d  = {SYNC_DELAY{1'b0}};
+    reg [SYNC_DELAY - 1:0] von_d = {SYNC_DELAY{1'b0}};
+
+    always @(posedge clk) begin
+        hs_d  <= {hs_d[SYNC_DELAY - 2:0], hsync_in};
+        vs_d  <= {vs_d[SYNC_DELAY - 2:0], vsync_in};
+        von_d <= {von_d[SYNC_DELAY - 2:0], video_on};
+
+        if (!von_d[SYNC_DELAY - 1])
+            rgb <= 12'h000;
+        else if (txt_bg_q)
+            rgb <= txt_fg_q ? 12'hFFF : 12'h000;
+        else if (box_q != 2'd0)
+            rgb <= box_q[1] ? 12'hFFF : 12'h000;
+        else
+            rgb <= {edge_mix(base_q[11:8], amt_q, dark_q),
+                    edge_mix(base_q[7:4],  amt_q, dark_q),
+                    edge_mix(base_q[3:0],  amt_q, dark_q)};
+    end
+
+    assign hsync = hs_d[SYNC_DELAY - 1];
+    assign vsync = vs_d[SYNC_DELAY - 1];
+
+endmodule
+
+================================================================================
+FILE: src\i2c_master.v
+================================================================================
+`timescale 1ns / 1ps
+
+// Single-register I2C master for the MI48 (Thermal-44 module).
+//   write: S addr+W A reg A data A P
+//   read:  S addr+W A reg A Sr addr+R A data NA P
+// Every state lasts one quarter. One bit = low, low (SDA changes), high (sample).
+// QUARTER_TICKS = 500 at 100 MHz -> 5 us quarters, ~67 kHz SCL. Each quarter
+// is longer than the MI48 minimum hold/setup times (4.7 us max requirement).
+// SCL/SDA are open-drain; the slave may stretch the clock.
+
+module i2c_master #(
+    parameter integer QUARTER_TICKS = 500
+) (
+    input            clk,
+    input            reset,
+    input            start,
+    input            read,
+    input      [6:0] dev_addr,
+    input      [7:0] reg_addr,
+    input      [7:0] wr_data,
+    output reg       busy    = 1'b0,
+    output reg       done    = 1'b0,   // one-cycle pulse
+    output reg [7:0] rd_data = 8'd0,
+    output reg       nack    = 1'b0,   // valid with done
+    inout            scl,
+    inout            sda
+);
+
+    reg scl_drive_low = 1'b0;
+    reg sda_drive_low = 1'b0;
+    reg scl_out;
+    reg sda_out;
+    always @(*) begin
+        if (scl_drive_low)
+            scl_out = 1'b0;
+        else
+            scl_out = 1'bz;
+
+        if (sda_drive_low)
+            sda_out = 1'b0;
+        else
+            sda_out = 1'bz;
+    end
+    assign scl = scl_out;
+    assign sda = sda_out;
+
+    reg [1:0] scl_sync = 2'b11;
+    reg [1:0] sda_sync = 2'b11;
+    always @(posedge clk) begin
+        scl_sync <= {scl_sync[0], scl};
+        sda_sync <= {sda_sync[0], sda};
+    end
+    wire scl_in = scl_sync[1];
+    wire sda_in = sda_sync[1];
+
+    localparam [3:0]
+        IDLE    = 4'd0,
+        START_A = 4'd1,   // SCL high, SDA high (bus free / Sr setup)
+        START_B = 4'd2,   // SCL high, SDA low
+        BIT_A   = 4'd3,   // SCL low, SDA changes at end
+        BIT_B   = 4'd4,   // SCL low, SDA stable
+        BIT_C   = 4'd5,   // SCL high, sample at end
+        RS_A    = 4'd6,   // SCL low, SDA released, then SCL rises for Sr
+        STOP_A  = 4'd7,   // SCL low
+        STOP_B  = 4'd8,   // SCL low, SDA low
+        STOP_C  = 4'd9,   // SCL high, SDA low
+        STOP_D  = 4'd10;  // SCL high, SDA high
+
+    localparam [2:0]
+        PH_ADDR_W = 3'd0,
+        PH_REG    = 3'd1,
+        PH_DATA   = 3'd2,
+        PH_ADDR_R = 3'd3,
+        PH_READ   = 3'd4;
+
+    reg [3:0]  state   = IDLE;
+    reg [2:0]  phase   = PH_ADDR_W;
+    reg [15:0] tick    = 16'd0;
+    reg [3:0]  bit_cnt = 4'd0;      // 0-7 data, 8 = ACK slot
+    reg [7:0]  shift   = 8'd0;
+    reg        is_read = 1'b0;
+    reg [6:0]  addr_q  = 7'd0;
+    reg [7:0]  reg_q   = 8'd0;
+    reg [7:0]  data_q  = 8'd0;
+
+    wire quarter_end = (tick == QUARTER_TICKS - 1);
+    wire receiving   = (phase == PH_READ);
+
+    always @(posedge clk) begin
+        done <= 1'b0;
+
+        if (reset) begin
+            state         <= IDLE;
+            busy          <= 1'b0;
+            nack          <= 1'b0;
+            tick          <= 16'd0;
+            scl_drive_low <= 1'b0;
+            sda_drive_low <= 1'b0;
+        end else if (state == IDLE) begin
+            scl_drive_low <= 1'b0;
+            sda_drive_low <= 1'b0;
+            tick          <= 16'd0;
+            if (start) begin
+                busy    <= 1'b1;
+                nack    <= 1'b0;
+                is_read <= read;
+                addr_q  <= dev_addr;
+                reg_q   <= reg_addr;
+                data_q  <= wr_data;
+                phase   <= PH_ADDR_W;
+                state   <= START_A;
+            end
+        end else if (state == BIT_C && !scl_in) begin
+            // Slave is stretching SCL; restart the high quarter once released.
+            tick <= 16'd0;
+        end else if (!quarter_end) begin
+            tick <= tick + 1'b1;
+        end else begin
+            tick <= 16'd0;
+            case (state)
+                START_A: begin
+                    sda_drive_low <= 1'b1;
+                    state <= START_B;
+                end
+
+                START_B: begin
+                    scl_drive_low <= 1'b1;
+                    bit_cnt <= 4'd0;
+                    shift <= {addr_q, (phase == PH_ADDR_R)};
+                    state <= BIT_A;
+                end
+
+                BIT_A: begin
+                    // ACK slot: release for the slave's ACK, or send our NACK.
+                    if (bit_cnt == 4'd8 || receiving)
+                        sda_drive_low <= 1'b0;
+                    else
+                        sda_drive_low <= ~shift[7];
+                    state <= BIT_B;
+                end
+
+                BIT_B: begin
+                    scl_drive_low <= 1'b0;
+                    state <= BIT_C;
+                end
+
+                BIT_C: begin
+                    scl_drive_low <= 1'b1;
+                    if (bit_cnt != 4'd8) begin
+                        shift   <= {shift[6:0], sda_in};
+                        bit_cnt <= bit_cnt + 1'b1;
+                        state   <= BIT_A;
+                    end else begin
+                        bit_cnt <= 4'd0;
+                        if (!receiving && sda_in) begin
+                            nack  <= 1'b1;
+                            state <= STOP_A;
+                        end else begin
+                            case (phase)
+                                PH_ADDR_W: begin
+                                    phase <= PH_REG;
+                                    shift <= reg_q;
+                                    state <= BIT_A;
+                                end
+                                PH_REG: begin
+                                    if (is_read) begin
+                                        state <= RS_A;
+                                    end else begin
+                                        phase <= PH_DATA;
+                                        shift <= data_q;
+                                        state <= BIT_A;
+                                    end
+                                end
+                                PH_DATA: state <= STOP_A;
+                                PH_ADDR_R: begin
+                                    phase <= PH_READ;
+                                    state <= BIT_A;
+                                end
+                                default: begin
+                                    rd_data <= shift;
+                                    state <= STOP_A;
+                                end
+                            endcase
+                        end
+                    end
+                end
+
+                RS_A: begin
+                    sda_drive_low <= 1'b0;
+                    scl_drive_low <= 1'b0;
+                    phase <= PH_ADDR_R;
+                    state <= START_A;
+                end
+
+                STOP_A: begin
+                    sda_drive_low <= 1'b1;
+                    state <= STOP_B;
+                end
+
+                STOP_B: begin
+                    scl_drive_low <= 1'b0;
+                    state <= STOP_C;
+                end
+
+                STOP_C: begin
+                    sda_drive_low <= 1'b0;
+                    state <= STOP_D;
+                end
+
+                STOP_D: begin
+                    busy  <= 1'b0;
+                    done  <= 1'b1;
+                    state <= IDLE;
+                end
+
+                default: state <= IDLE;
+            endcase
+        end
+    end
+
+endmodule
+
+================================================================================
+FILE: src\marker_text.v
+================================================================================
+`timescale 1ns / 1ps
+
+// Temperature label for the hot-spot marker: "c0 c1 c2 . t C" in a 5x7 font drawn at 2x,
+// white on a black 76x18 plate with its top-left corner at (tx, ty).
+// chars = {c0, c1, c2, t}, glyph codes 0..9 digits, 10 blank, 11 minus.
+// bg (plate) and fg (glyph pixel) come 2 clocks after x / y.
+
+module marker_text (
+    input             clk,
+    input             on,
+    input      [9:0]  x,
+    input      [9:0]  y,
+    input      [9:0]  tx,
+    input      [9:0]  ty,
+    input      [15:0] chars,
+    output reg        bg = 1'b0,
+    output reg        fg = 1'b0
+);
+
+    localparam [9:0] PLATE_W = 10'd76;   // 2 + 6 cells of 12 + 2
+    localparam [9:0] PLATE_H = 10'd18;   // 2 + 14 + 2
+
+    localparam [3:0] G_DOT = 4'd12;
+    localparam [3:0] G_C   = 4'd13;
+
+    // 7 rows of 5 pixels, top row first, left pixel first
+    function [34:0] glyph(input [3:0] code);
+        case (code)
+            4'd0:    glyph = 35'b01110_10001_10011_10101_11001_10001_01110;
+            4'd1:    glyph = 35'b00100_01100_00100_00100_00100_00100_01110;
+            4'd2:    glyph = 35'b01110_10001_00001_00010_00100_01000_11111;
+            4'd3:    glyph = 35'b11111_00010_00100_00010_00001_10001_01110;
+            4'd4:    glyph = 35'b00010_00110_01010_10010_11111_00010_00010;
+            4'd5:    glyph = 35'b11111_10000_11110_00001_00001_10001_01110;
+            4'd6:    glyph = 35'b00110_01000_10000_11110_10001_10001_01110;
+            4'd7:    glyph = 35'b11111_00001_00010_00100_01000_01000_01000;
+            4'd8:    glyph = 35'b01110_10001_10001_01110_10001_10001_01110;
+            4'd9:    glyph = 35'b01110_10001_10001_01111_00001_00010_01100;
+            4'd11:   glyph = 35'b00000_00000_00000_11111_00000_00000_00000;
+            4'd12:   glyph = 35'b00000_00000_00000_00000_00000_01100_01100;
+            4'd13:   glyph = 35'b01110_10001_10000_10000_10000_10001_01110;
+            default: glyph = 35'd0;
+        endcase
+    endfunction
+
+    // stage 1: position inside the plate
+    wire [9:0] rx = x - tx;
+    wire [9:0] ry = y - ty;
+
+    reg       in1 = 1'b0;
+    reg [6:0] rx1 = 7'd0;
+    reg [4:0] ry1 = 5'd0;
+
+    always @(posedge clk) begin
+        in1 <= on && (x >= tx) && (rx < PLATE_W) && (y >= ty) && (ry < PLATE_H);
+        rx1 <= rx[6:0];
+        ry1 <= ry[4:0];
+    end
+
+    // stage 2: character cell, glyph pixel
+    wire [6:0] gx   = rx1 - 7'd2;
+    wire [4:0] gy   = ry1 - 5'd2;
+    wire       g_in = (rx1 >= 7'd2) && (rx1 < 7'd74) && (ry1 >= 5'd2) && (ry1 < 5'd16);
+
+    wire [2:0] cidx = (gx < 7'd12) ? 3'd0 :
+                      (gx < 7'd24) ? 3'd1 :
+                      (gx < 7'd36) ? 3'd2 :
+                      (gx < 7'd48) ? 3'd3 :
+                      (gx < 7'd60) ? 3'd4 : 3'd5;
+    wire [6:0] cx   = gx - {cidx, 3'b000} - {1'b0, cidx, 2'b00};   // gx - 12 * cidx
+    wire [2:0] fcol = cx[3:1];    // 0..4 glyph, 5 gap
+    wire [2:0] frow = gy[3:1];    // 0..6
+
+    reg [3:0] code;
+    always @(*) begin
+        case (cidx)
+            3'd0:    code = chars[15:12];
+            3'd1:    code = chars[11:8];
+            3'd2:    code = chars[7:4];
+            3'd3:    code = G_DOT;
+            3'd4:    code = chars[3:0];
+            default: code = G_C;
+        endcase
+    end
+
+    wire [34:0] bits = glyph(code);
+    wire [5:0]  bidx = 6'd34 - ({3'b000, frow} + {1'b0, frow, 2'b00}) - {3'b000, fcol};   // 34 - 5 * row - col
+
+    always @(posedge clk) begin
+        bg <= in1;
+        fg <= in1 && g_in && (fcol < 3'd5) && bits[bidx];
+    end
+
+endmodule
+
+================================================================================
+FILE: src\mi48_ctrl.v
+================================================================================
+`timescale 1ns / 1ps
+
+// MI48 bring-up: hardware reset, wait for boot, then configure over I2C.
+//   1. nRESET low for RESET_CYCLES, then wait BOOT_CYCLES
+//   2. poll STATUS (0xB6) until BOOTING_UP (bit 5) clears
+//   3. read SENXOR_TYPE (0xBA), checked by the testbench
+//   4. FRAME_RATE (0xB4)  = FRAME_RATE_DIV
+//   5. read FW_VERSION_1/2 (0xB2, 0xB3) for the 7-segment
+//   6. on-chip filters, only if any bit of filters is set (MI48Dx datasheet v4.0.5,
+//      FILTER_CONTROL; the board's firmware is 3.2.13):
+//        0xD1/0xD2 = TEMPORAL_STRENGTH
+//        0xD0 = bit0 temporal, bit1 temporal init, bit2 rolling average (depth 0xD3,
+//               reset 4), bit5 median 5x5 instead of 3x3, bit6 median
+//      then wait INIT_CYCLES: the temporal init takes ~40 ms
+//   7. FRAME_MODE (0xB1)  = 0x02 (continuous stream, header included)
+//   8. read FRAME_MODE back, then config_done
+// filters = {median 5x5, median, rolling average, temporal}, latched when bring-up
+// starts. filters[3] alone also turns the median on.
+// Any NACK or I2C timeout sets i2c_error (sticky) and restarts from step 1.
+
+module mi48_ctrl #(
+    parameter [6:0]   I2C_ADDR          = 7'h40,
+    parameter [7:0]   FRAME_RATE_DIV    = 8'd4,
+    parameter [15:0]  TEMPORAL_STRENGTH = 16'd50,      // reset value; 128 ghosted badly; Meridian's GUI uses 125
+    parameter integer QUARTER_TICKS     = 500,
+    parameter integer RESET_CYCLES      = 100_000,     // 1 ms
+    parameter integer BOOT_CYCLES       = 50_000_000,  // 500 ms
+    parameter integer POLL_CYCLES       = 1_000_000,   // 10 ms
+    parameter integer RETRY_CYCLES      = 20_000_000,  // 200 ms
+    parameter integer INIT_CYCLES       = 10_000_000,  // 100 ms
+    parameter integer I2C_TIMEOUT       = 5_000_000    // 50 ms
+) (
+    input             clk,
+    input             reset,
+    input      [3:0]  filters,
+    output reg        thermal_rst_n = 1'b0,
+    inout             scl,
+    inout             sda,
+    output reg        config_done   = 1'b0,
+    output reg        i2c_error     = 1'b0,
+    output reg [7:0]  sensor_type   = 8'd0,
+    output reg [7:0]  frame_mode    = 8'd0,
+    output reg [15:0] fw_version    = 16'd0   // {FW_VERSION_1, FW_VERSION_2}
+);
+
+    localparam [7:0]
+        REG_FRAME_MODE  = 8'hB1,
+        REG_FW_VERSION1 = 8'hB2,
+        REG_FW_VERSION2 = 8'hB3,
+        REG_FRAME_RATE  = 8'hB4,
+        REG_STATUS      = 8'hB6,
+        REG_SENXOR_TYPE = 8'hBA,
+        REG_FILTER_CTRL = 8'hD0,
+        REG_FILTER_LSB  = 8'hD1,
+        REG_FILTER_MSB  = 8'hD2;
+
+    localparam [7:0] FRAME_MODE_STREAM = 8'h02;
+
+    // In bring-up order; S_I2C_WAIT and S_ERROR are shared
+    localparam [4:0]
+        S_RESET      = 5'd0,
+        S_BOOT       = 5'd1,
+        S_POLL       = 5'd2,
+        S_POLL_CHECK = 5'd3,
+        S_POLL_GAP   = 5'd4,
+        S_TYPE       = 5'd5,
+        S_TYPE_SAVE  = 5'd6,
+        S_RATE       = 5'd7,
+        S_FW1        = 5'd8,
+        S_FW2        = 5'd9,
+        S_FILT_LSB   = 5'd10,
+        S_FILT_MSB   = 5'd11,
+        S_FILT_CTRL  = 5'd12,
+        S_FILT_WAIT  = 5'd13,
+        S_MODE       = 5'd14,
+        S_MODE_RB    = 5'd15,
+        S_MODE_SAVE  = 5'd16,
+        S_RUN        = 5'd17,
+        S_I2C_WAIT   = 5'd18,
+        S_ERROR      = 5'd19;
+
+    reg [4:0]  state     = S_RESET;
+    reg [4:0]  ret_state = S_RESET;
+    reg [25:0] count     = 26'd0;
+    reg [7:0]  last_rd   = 8'd0;
+    reg [3:0]  filt      = 4'd0;
+
+    reg        i2c_start = 1'b0;
+    reg        i2c_read  = 1'b0;
+    reg [7:0]  i2c_reg   = 8'd0;
+    reg [7:0]  i2c_wdata = 8'd0;
+    wire       i2c_busy;
+    wire       i2c_done;
+    wire       i2c_nack;
+    wire [7:0] i2c_rdata;
+
+    i2c_master #(
+        .QUARTER_TICKS(QUARTER_TICKS)
+    ) i2c (
+        .clk(clk),
+        .reset(reset || state == S_ERROR),
+        .start(i2c_start),
+        .read(i2c_read),
+        .dev_addr(I2C_ADDR),
+        .reg_addr(i2c_reg),
+        .wr_data(i2c_wdata),
+        .busy(i2c_busy),
+        .done(i2c_done),
+        .rd_data(i2c_rdata),
+        .nack(i2c_nack),
+        .scl(scl),
+        .sda(sda)
+    );
+
+    task issue(input rd, input [7:0] register, input [7:0] value, input [4:0] next);
+        begin
+            i2c_start <= 1'b1;
+            i2c_read  <= rd;
+            i2c_reg   <= register;
+            i2c_wdata <= value;
+            ret_state <= next;
+            count     <= 26'd0;
+            state     <= S_I2C_WAIT;
+        end
+    endtask
+
+    always @(posedge clk) begin
+        i2c_start <= 1'b0;
+
+        if (reset) begin
+            state         <= S_RESET;
+            count         <= 26'd0;
+            thermal_rst_n <= 1'b0;
+            config_done   <= 1'b0;
+            i2c_error     <= 1'b0;
+        end else begin
+            case (state)
+                S_RESET: begin
+                    thermal_rst_n <= 1'b0;
+                    config_done   <= 1'b0;
+                    filt          <= filters;
+                    if (count == RESET_CYCLES - 1) begin
+                        count         <= 26'd0;
+                        thermal_rst_n <= 1'b1;
+                        state         <= S_BOOT;
+                    end else begin
+                        count <= count + 1'b1;
+                    end
+                end
+
+                S_BOOT: begin
+                    if (count == BOOT_CYCLES - 1) begin
+                        count <= 26'd0;
+                        state <= S_POLL;
+                    end else begin
+                        count <= count + 1'b1;
+                    end
+                end
+
+                S_POLL: issue(1'b1, REG_STATUS, 8'h00, S_POLL_CHECK);
+
+                S_POLL_CHECK: begin
+                    count <= 26'd0;
+                    if (last_rd[5])
+                        state <= S_POLL_GAP;
+                    else
+                        state <= S_TYPE;
+                end
+
+                S_POLL_GAP: begin
+                    if (count == POLL_CYCLES - 1) begin
+                        count <= 26'd0;
+                        state <= S_POLL;
+                    end else begin
+                        count <= count + 1'b1;
+                    end
+                end
+
+                S_TYPE: issue(1'b1, REG_SENXOR_TYPE, 8'h00, S_TYPE_SAVE);
+
+                S_TYPE_SAVE: begin
+                    sensor_type <= last_rd;
+                    state       <= S_RATE;
+                end
+
+                S_RATE: issue(1'b0, REG_FRAME_RATE, FRAME_RATE_DIV, S_FW1);
+
+                S_FW1: issue(1'b1, REG_FW_VERSION1, 8'h00, S_FW2);
+
+                S_FW2: begin
+                    fw_version[15:8] <= last_rd;
+                    issue(1'b1, REG_FW_VERSION2, 8'h00, S_FILT_LSB);
+                end
+
+                // With no filter selected the sensor setup stays as before filter support
+                S_FILT_LSB: begin
+                    fw_version[7:0] <= last_rd;
+                    if (filt == 4'd0)
+                        state <= S_MODE;
+                    else
+                        issue(1'b0, REG_FILTER_LSB, TEMPORAL_STRENGTH[7:0], S_FILT_MSB);
+                end
+
+                S_FILT_MSB:  issue(1'b0, REG_FILTER_MSB, TEMPORAL_STRENGTH[15:8], S_FILT_CTRL);
+
+                S_FILT_CTRL: issue(1'b0, REG_FILTER_CTRL,
+                                   {1'b0, filt[2] | filt[3], filt[3], 2'b00, filt[1], filt[0], filt[0]},
+                                   S_FILT_WAIT);
+
+                S_FILT_WAIT: begin
+                    if (count == INIT_CYCLES - 1) begin
+                        count <= 26'd0;
+                        state <= S_MODE;
+                    end else begin
+                        count <= count + 1'b1;
+                    end
+                end
+
+                S_MODE: issue(1'b0, REG_FRAME_MODE, FRAME_MODE_STREAM, S_MODE_RB);
+
+                S_MODE_RB: issue(1'b1, REG_FRAME_MODE, 8'h00, S_MODE_SAVE);
+
+                S_MODE_SAVE: begin
+                    frame_mode  <= last_rd;
+                    config_done <= 1'b1;
+                    state       <= S_RUN;
+                end
+
+                S_RUN: ;
+
+                S_I2C_WAIT: begin
+                    if (i2c_done) begin
+                        count <= 26'd0;
+                        if (i2c_nack) begin
+                            state <= S_ERROR;
+                        end else begin
+                            last_rd <= i2c_rdata;
+                            state   <= ret_state;
+                        end
+                    end else if (count == I2C_TIMEOUT - 1) begin
+                        count <= 26'd0;
+                        state <= S_ERROR;
+                    end else begin
+                        count <= count + 1'b1;
+                    end
+                end
+
+                S_ERROR: begin
+                    i2c_error     <= 1'b1;
+                    thermal_rst_n <= 1'b0;
+                    if (count == RETRY_CYCLES - 1) begin
+                        count <= 26'd0;
+                        state <= S_RESET;
+                    end else begin
+                        count <= count + 1'b1;
+                    end
+                end
+
+                default: state <= S_RESET;
+            endcase
+        end
+    end
+
+endmodule
+
+================================================================================
+FILE: src\mi48_spi_reader.v
+================================================================================
+`timescale 1ns / 1ps
+
+// Reads one MI48 thermal frame per DATA_READY over SPI mode 0.
+// Frame = optional 80-word header + 4960 pixel words, 16-bit, MSB first, MOSI held 0.
+// Pixels are 0.1 K units, row-major 80x62, written to the frame RAM as they arrive.
+//
+// DATA_READY falls only after the MI48 has clocked out the whole frame, so it is
+// used to check word alignment:
+//   - falls before our last word  -> the sensor saw extra SCLK edges (ringing):
+//     frame dropped, sync_early set
+//   - still high 2 ms after CS is released -> the sensor did not see a full
+//     frame: frame dropped, sync_late set
+// CS is released as soon as the expected word count is done. The MI48 drops
+// DATA_READY after that release, so waiting for it while CS is still low stalls.
+// frame_done only pulses for frames that ended exactly on the expected word.
+// Small slips (a few bits) still look aligned and are not detected: the header CRC
+// (word 7) is not checked here. It covers this read's pixels plus the next read's lead
+// words, so it can only be checked across two reads (tools/dump_frames.py does that).
+
+module mi48_spi_reader #(
+    parameter integer SCLK_HALF    = 25,      // 100 MHz / 50 = 2 MHz SCLK
+    parameter integer CS_SETUP     = 1_000,   // 10 us from CS low to first SCLK
+    parameter integer DONE_TIMEOUT = 200_000, // 2 ms for DATA_READY to fall
+    parameter integer LEAD_WORDS   = 0        // pixel words the MI48 sends before the header (the frame's last pixels)
+) (
+    input             clk,
+    input             reset,
+    input             enable,
+    input             has_header,     // FRAME_MODE.NO_HEADER == 0
+    input             data_ready,
+    input             miso,
+    output reg        sclk = 1'b0,
+    output reg        cs_n = 1'b1,
+    output            mosi,
+
+    output reg        pix_we   = 1'b0,
+    output reg [12:0] pix_addr = 13'd0,
+    output reg [15:0] pix_data = 16'd0,
+
+    output reg        frame_done   = 1'b0,   // one-cycle pulse after an aligned frame
+    output reg [15:0] frame_count  = 16'd0,  // header word 0
+    output reg [15:0] frame_min    = 16'd0,
+    output reg [15:0] frame_max    = 16'd0,
+    output reg [15:0] frame_center = 16'd0,  // pixel (40, 31)
+    output reg        raw_we       = 1'b0,   // every received word, header included (debug)
+    output reg [13:0] raw_idx      = 14'd0,
+    output reg [15:0] raw_word     = 16'd0,
+    output reg        sync_early   = 1'b0,   // sticky
+    output reg        sync_late    = 1'b0    // sticky
+);
+
+    localparam integer PIXELS       = 4960;
+    localparam integer HEADER_WORDS = 80;
+    localparam integer CENTER_PIXEL = 31 * 80 + 40;
+    localparam [15:0]  TEMP_MIN     = 16'd2300;   // 230 K: readings outside 230..800 K are
+    localparam [15:0]  TEMP_MAX     = 16'd8000;   // not used for frame_min / frame_max
+
+    assign mosi = 1'b0;
+
+    reg [1:0] drdy_sync = 2'b00;
+    reg       miso_q    = 1'b0;
+    always @(posedge clk) begin
+        drdy_sync <= {drdy_sync[0], data_ready};
+        miso_q    <= miso;
+    end
+    wire drdy = drdy_sync[1];
+
+    localparam [2:0]
+        IDLE     = 3'd0,
+        SETUP    = 3'd1,
+        CLK_LOW  = 3'd2,
+        CLK_HIGH = 3'd3,
+        CHECK    = 3'd4,
+        FINISH   = 3'd5,
+        ABORT    = 3'd6;
+
+    reg [2:0]  state        = IDLE;
+    reg [17:0] count        = 18'd0;
+    reg [3:0]  bit_cnt      = 4'd0;
+    reg [13:0] word_cnt     = 14'd0;
+    reg [15:0] shift        = 16'd0;
+    reg [6:0]  header_words = 7'd80;   // LEAD_WORDS + header, set per frame
+    reg [15:0] hdr_count    = 16'd0;
+    reg [15:0] run_min      = 16'd0;
+    reg [15:0] run_max      = 16'd0;
+    reg        scale_seen   = 1'b0;
+    reg [15:0] run_center   = 16'd0;
+
+    // The MI48 frame is LEAD_WORDS + header + (PIXELS - LEAD_WORDS) words long. The lead
+    // words are the last LEAD_WORDS pixels (the stream starts that many words early), so they
+    // are stored at the end of the pixel array.
+    wire [13:0] frame_words = header_words + PIXELS - LEAD_WORDS;
+    wire        in_lead     = (word_cnt < LEAD_WORDS);
+    wire [13:0] pixel_idx   = in_lead ? (PIXELS - LEAD_WORDS + word_cnt) : (word_cnt - header_words);
+    wire        in_pixels   = in_lead || ((word_cnt >= header_words) && (word_cnt < frame_words));
+
+    // miso_q was registered >= SCLK_HALF-1 cycles after the falling edge,
+    // so it is stable when sampled at the rising edge.
+    wire [15:0] word = {shift[14:0], miso_q};
+
+    always @(posedge clk) begin
+        pix_we     <= 1'b0;
+        raw_we     <= 1'b0;
+        frame_done <= 1'b0;
+
+        if (reset) begin
+            state      <= IDLE;
+            cs_n       <= 1'b1;
+            sclk       <= 1'b0;
+            count      <= 18'd0;
+            sync_early <= 1'b0;
+            sync_late  <= 1'b0;
+        end else begin
+            case (state)
+                IDLE: begin
+                    cs_n  <= 1'b1;
+                    sclk  <= 1'b0;
+                    count <= 18'd0;
+                    if (enable && drdy) begin
+                        if (has_header)
+                            header_words <= LEAD_WORDS + HEADER_WORDS;
+                        else
+                            header_words <= LEAD_WORDS;
+                        cs_n  <= 1'b0;
+                        state <= SETUP;
+                    end
+                end
+
+                SETUP: begin
+                    if (count == CS_SETUP - 1) begin
+                        count      <= 18'd0;
+                        bit_cnt    <= 4'd0;
+                        word_cnt   <= 14'd0;
+                        scale_seen <= 1'b0;
+                        state      <= CLK_LOW;
+                    end else begin
+                        count <= count + 1'b1;
+                    end
+                end
+
+                CLK_LOW: begin
+                    if (count == SCLK_HALF - 1) begin
+                        count <= 18'd0;
+                        sclk  <= 1'b1;
+                        shift <= word;
+                        if (bit_cnt == 4'd15) begin
+                            raw_we   <= 1'b1;
+                            raw_idx  <= word_cnt;
+                            raw_word <= word;
+                            if (word_cnt == LEAD_WORDS) begin
+                                if (has_header)
+                                    hdr_count <= word;
+                                else
+                                    hdr_count <= hdr_count + 1'b1;
+                            end
+                            if (in_pixels) begin
+                                pix_we   <= 1'b1;
+                                pix_addr <= pixel_idx[12:0];
+                                pix_data <= word;
+                                // 0 and other impossible readings (a dead pixel, or a
+                                // shifted word) must not set the scale. Otherwise the
+                                // picture is one flat colour and a warm object is one shade lighter.
+                                if (word >= TEMP_MIN && word <= TEMP_MAX) begin
+                                    if (!scale_seen || word < run_min)
+                                        run_min <= word;
+                                    if (!scale_seen || word > run_max)
+                                        run_max <= word;
+                                    scale_seen <= 1'b1;
+                                end
+                                if (pixel_idx == CENTER_PIXEL)
+                                    run_center <= word;
+                            end
+                        end
+                        state <= CLK_HIGH;
+                    end else begin
+                        count <= count + 1'b1;
+                    end
+                end
+
+                CLK_HIGH: begin
+                    if (count == SCLK_HALF - 1) begin
+                        count <= 18'd0;
+                        sclk  <= 1'b0;
+                        if (bit_cnt != 4'd15) begin
+                            bit_cnt <= bit_cnt + 1'b1;
+                            state   <= CLK_LOW;
+                        end else begin
+                            bit_cnt <= 4'd0;
+                            if (word_cnt == frame_words - 1) begin
+                                state <= CHECK;
+                            end else if (!drdy) begin
+                                sync_early <= 1'b1;
+                                state      <= ABORT;
+                            end else begin
+                                word_cnt <= word_cnt + 1'b1;
+                                state    <= CLK_LOW;
+                            end
+                        end
+                    end else begin
+                        count <= count + 1'b1;
+                    end
+                end
+
+                CHECK: begin
+                    cs_n <= 1'b1;
+                    sclk <= 1'b0;
+                    if (!drdy) begin
+                        state <= FINISH;
+                    end else if (count == DONE_TIMEOUT - 1) begin
+                        sync_late <= 1'b1;
+                        state     <= ABORT;
+                    end else begin
+                        count <= count + 1'b1;
+                    end
+                end
+
+                FINISH: begin
+                    cs_n         <= 1'b1;
+                    frame_done   <= 1'b1;
+                    frame_count  <= hdr_count;
+                    frame_min    <= run_min;
+                    frame_max    <= run_max;
+                    frame_center <= run_center;
+                    state        <= IDLE;
+                end
+
+                ABORT: begin
+                    cs_n  <= 1'b1;
+                    state <= IDLE;
+                end
+
+                default: state <= IDLE;
+            endcase
+        end
+    end
+
+endmodule
+
+================================================================================
+FILE: src\optical_frame_ram.v
+================================================================================
+`timescale 1ns / 1ps
+
+// One 320x240 x 8-bit {Y[7:2], E[1:0]} optical frame in block RAM. Written at pclk, read at
+// 100 MHz, 2-cycle read latency. Single buffer: a moving image can tear, like the optical design.
+
+module optical_frame_ram (
+    input             pclk,
+    input             we,
+    input      [16:0] wr_addr,
+    input      [7:0]  wr_data,
+
+    input             clk,
+    input      [16:0] rd_addr,
+    output reg [7:0]  rd_data = 8'd0
+);
+
+    localparam integer PIXELS = 76800;
+
+    (* ram_style = "block" *) reg [7:0] mem [0:PIXELS - 1];
+
+    reg [7:0] dout = 8'd0;
+
+    // Block RAM powers up as 0; only the simulator needs telling
+    // synthesis translate_off
+    integer i;
+    initial
+        for (i = 0; i < PIXELS; i = i + 1)
+            mem[i] = 8'd0;
+    // synthesis translate_on
+
+    always @(posedge pclk)
+        if (we)
+            mem[wr_addr] <= wr_data;
+
+    always @(posedge clk) begin
+        dout    <= mem[rd_addr];
+        rd_data <= dout;
+    end
+
+endmodule
+
+================================================================================
+FILE: src\optical_sobel.v
+================================================================================
+`timescale 1ns / 1ps
+
+// RGB565 stream from ov7670 -> 8-bit {Y[7:2], E[1:0]} for the optical frame buffer (pclk domain).
+// Y = 2R + 2.5G + B on the raw 5/6/5-bit values (0..250), no multipliers.
+// E is the Sobel magnitude |Gx| + |Gy| against thr, 2*thr and 4*thr:
+//   0 = no edge (camera noise), 1..3 = weak..strong.
+// Pixels arrive at least 2 pclk apart, so the line buffers are read and written in turn:
+//   t0: in_we, read both line buffers at col
+//   t1: write the line buffers, shift the 3x3 window
+//   t2: magnitude, write {Y, E} of the window centre
+// The centre is one row and one column behind the input, so the last row and the last
+// column stay black, and the first two rows and columns have E = 0.
+
+module optical_sobel #(
+    parameter integer WIDTH = 320
+) (
+    input             pclk,
+    input             in_we,
+    input      [16:0] in_addr,
+    input      [8:0]  in_col,
+    input      [7:0]  in_row,
+    input      [15:0] in_rgb,
+    input      [6:0]  thr,
+
+    output reg        out_we   = 1'b0,
+    output reg [16:0] out_addr = 17'd0,
+    output reg [7:0]  out_data = 8'd0
+);
+
+    wire [4:0] r = in_rgb[15:11];
+    wire [5:0] g = in_rgb[10:5];
+    wire [4:0] b = in_rgb[4:0];
+    wire [7:0] g_part = ({2'b00, g, 2'b00} + {4'd0, g}) >> 1;   // 5G / 2
+    wire [7:0] luma   = {2'b00, r, 1'b0} + g_part + {3'b000, b};
+
+    reg [7:0] line1 [0:WIDTH - 1];
+    reg [7:0] line2 [0:WIDTH - 1];
+    reg [7:0] rd1 = 8'd0;
+    reg [7:0] rd2 = 8'd0;
+
+    integer i;
+    initial
+        for (i = 0; i < WIDTH; i = i + 1) begin
+            line1[i] = 8'd0;
+            line2[i] = 8'd0;
+        end
+
+    reg        v1    = 1'b0;
+    reg        v2    = 1'b0;
+    reg [7:0]  y1    = 8'd0;
+    reg [8:0]  col1  = 9'd0;
+    reg [7:0]  row1  = 8'd0;
+    reg [16:0] addr1 = 17'd0;
+    reg [8:0]  col2  = 9'd0;
+    reg [7:0]  row2  = 8'd0;
+    reg [16:0] addr2 = 17'd0;
+
+    // window: wRC, row 0 = oldest line, column 2 = newest pixel
+    reg [7:0] w00 = 8'd0, w01 = 8'd0, w02 = 8'd0;
+    reg [7:0] w10 = 8'd0, w11 = 8'd0, w12 = 8'd0;
+    reg [7:0] w20 = 8'd0, w21 = 8'd0, w22 = 8'd0;
+
+    always @(posedge pclk) begin
+        rd1 <= line1[in_col];
+        rd2 <= line2[in_col];
+
+        v1 <= in_we;
+        v2 <= v1;
+
+        if (in_we) begin
+            y1    <= luma;
+            col1  <= in_col;
+            row1  <= in_row;
+            addr1 <= in_addr;
+        end
+
+        if (v1) begin
+            line1[col1] <= y1;
+            line2[col1] <= rd1;
+
+            w00 <= w01; w01 <= w02; w02 <= rd2;
+            w10 <= w11; w11 <= w12; w12 <= rd1;
+            w20 <= w21; w21 <= w22; w22 <= y1;
+
+            col2  <= col1;
+            row2  <= row1;
+            addr2 <= addr1;
+        end
+    end
+
+    wire [9:0]  gx_p = {2'b00, w02} + {1'b0, w12, 1'b0} + {2'b00, w22};
+    wire [9:0]  gx_n = {2'b00, w00} + {1'b0, w10, 1'b0} + {2'b00, w20};
+    wire [9:0]  gy_p = {2'b00, w20} + {1'b0, w21, 1'b0} + {2'b00, w22};
+    wire [9:0]  gy_n = {2'b00, w00} + {1'b0, w01, 1'b0} + {2'b00, w02};
+    wire [9:0]  gx   = (gx_p > gx_n) ? gx_p - gx_n : gx_n - gx_p;
+    wire [9:0]  gy   = (gy_p > gy_n) ? gy_p - gy_n : gy_n - gy_p;
+    wire [10:0] mag  = {1'b0, gx} + {1'b0, gy};
+
+    wire [1:0] strength = (mag >= {2'b00, thr, 2'b00}) ? 2'd3 :
+                          (mag >= {3'b000, thr, 1'b0}) ? 2'd2 :
+                          (mag >= {4'b0000, thr})      ? 2'd1 : 2'd0;
+
+    wire window_full = (col2 >= 9'd2) && (row2 >= 8'd2);
+    wire center_ok   = (col2 >= 9'd1) && (row2 >= 8'd1);
+
+    always @(posedge pclk) begin
+        out_we <= v2 && center_ok;
+        if (v2) begin
+            out_addr <= addr2 - (WIDTH + 1);   // centre: one row up, one column left
+            out_data <= {w11[7:2], window_full ? strength : 2'd0};
+        end
+    end
+
+endmodule
+
+================================================================================
+FILE: src\ov7670.v
+================================================================================
+`timescale 1ns / 1ps
+
+// Line-based RGB565 capture for 320x240 (pclk domain).
+// Each HREF pulse is one row; wr_addr = row * 320 + col, with wr_col / wr_row for the
+// Sobel line buffers. Pixels are two bytes, so wr_en comes at most every 2 pclk.
+//
+// Debug inputs (constants in top_fusion):
+//   invert_vsync - try if the frame still rolls
+//   swap_bytes   - try if the colours are wrong (green/red stripes)
+
+module ov7670 (
+    input             pclk,
+    input             cam_vsync,
+    input             href,
+    input      [7:0]  d,
+    input             enable,
+    input             invert_vsync,
+    input             swap_bytes,
+
+    output reg [16:0] wr_addr = 17'd0,
+    output reg [15:0] wr_data = 16'd0,
+    output reg        wr_en   = 1'b0,
+    output reg [8:0]  wr_col  = 9'd0,
+    output reg [7:0]  wr_row  = 8'd0
+);
+
+    localparam integer WIDTH  = 320;
+    localparam integer HEIGHT = 240;
+
+    reg       enable_d1  = 1'b0;
+    reg       enable_d2  = 1'b0;
+    reg       vsync_d    = 1'b0;
+    reg       href_d     = 1'b0;
+
+    reg       byte_flag  = 1'b0;
+    reg [7:0] first_byte = 8'd0;
+    reg [8:0] col        = 9'd0;
+    reg [7:0] row        = 8'd0;
+
+    wire vsync_now  = cam_vsync ^ invert_vsync;
+    wire vsync_rise = vsync_now & ~vsync_d;
+    wire href_fall  = ~href & href_d;
+
+    always @(posedge pclk) begin
+        enable_d1 <= enable;
+        enable_d2 <= enable_d1;
+        vsync_d   <= vsync_now;
+        href_d    <= href;
+        wr_en     <= 1'b0;
+
+        if (!enable_d2) begin
+            byte_flag <= 1'b0;
+            col       <= 9'd0;
+            row       <= 8'd0;
+            wr_addr   <= 17'd0;
+        end else if (vsync_rise) begin
+            byte_flag <= 1'b0;
+            col       <= 9'd0;
+            row       <= 8'd0;
+        end else if (href) begin
+            if (!byte_flag) begin
+                first_byte <= d;
+                byte_flag  <= 1'b1;
+            end else begin
+                byte_flag <= 1'b0;
+                wr_data   <= swap_bytes ? {d, first_byte} : {first_byte, d};
+                if (row < HEIGHT && col < WIDTH) begin
+                    wr_addr <= (row * WIDTH) + col;
+                    wr_col  <= col;
+                    wr_row  <= row;
+                    wr_en   <= 1'b1;
+                    col     <= col + 1'b1;
+                end
+            end
+        end else begin
+            byte_flag <= 1'b0;
+            if (href_fall) begin
+                col <= 9'd0;
+                if (row < HEIGHT)
+                    row <= row + 1'b1;
+            end
+        end
+    end
+
+endmodule
+
+================================================================================
+FILE: src\ov7670_reg.v
+================================================================================
+`timescale 1ns / 1ps
+
+// QVGA RGB565/RGB555 init (based on known-good MIT / community lists).
+// 16'hFFFE = wait, 16'hFFFF = end
+
+module ov7670_reg (
+    input clk,
+    input [7:0] config_step,
+    input color_bar,
+    input rgb555,
+    output reg [15:0] command
+);
+
+    always @(posedge clk) begin
+        case (config_step)
+            8'd0:  command <= 16'h12_80; // reset
+            8'd1:  command <= 16'hFF_FE; // wait
+
+            8'd2:  command <= color_bar ? 16'h12_16 : 16'h12_14; // QVGA RGB, optional bars
+            8'd3:  command <= 16'h11_80; // CLKRC match input clock
+            8'd4:  command <= 16'h0C_00; // COM3
+            8'd5:  command <= 16'h3E_00; // COM14 normal pclk
+            8'd6:  command <= 16'h04_00; // COM1
+            8'd7:  command <= 16'h8C_00; // disable RGB444
+            8'd8:  command <= rgb555 ? 16'h40_F0 : 16'h40_D0; // COM15 RGB555/RGB565, full range
+            8'd9:  command <= 16'h3A_04; // TSLB
+            8'd10: command <= 16'h14_18; // COM9, 4x gain ceiling
+            8'd11: command <= 16'h4F_B3; // RGB565 color matrix
+            8'd12: command <= 16'h50_B3;
+            8'd13: command <= 16'h51_00;
+            8'd14: command <= 16'h52_3D;
+            8'd15: command <= 16'h53_A7;
+            8'd16: command <= 16'h54_E4;
+            8'd17: command <= 16'h58_9E;
+            8'd18: command <= 16'h3D_C0; // COM13 gamma + UV saturation
+            8'd19: command <= 16'h17_14; // HSTART
+            8'd20: command <= 16'h18_02; // HSTOP
+            8'd21: command <= 16'h32_80; // HREF
+            8'd22: command <= 16'h19_03; // VSTART
+            8'd23: command <= 16'h1A_7B; // VSTOP
+            8'd24: command <= 16'h03_0A; // VREF
+            8'd25: command <= 16'h0F_41; // COM6
+            8'd26: command <= 16'h1E_00; // no mirror/flip
+            8'd27: command <= 16'h33_0B;
+            8'd28: command <= 16'h3C_78; // no HREF during VSYNC
+            8'd29: command <= 16'h69_00;
+            8'd30: command <= 16'h74_00;
+            8'd31: command <= 16'hB0_84; // required by common RGB565 sequences
+            8'd32: command <= 16'hB1_0C;
+            8'd33: command <= 16'hB2_0E;
+            8'd34: command <= 16'hB3_80;
+            8'd35: command <= 16'h70_3A; // scaling setup
+            8'd36: command <= 16'h71_35;
+            8'd37: command <= 16'h72_11;
+            8'd38: command <= 16'h73_F0;
+            8'd39: command <= 16'hA2_02;
+            8'd40: command <= 16'h15_00; // free-running PCLK
+
+            // Gamma curve from the OmniVision/Linux reference sequence.
+            8'd41: command <= 16'h7A_20;
+            8'd42: command <= 16'h7B_10;
+            8'd43: command <= 16'h7C_1E;
+            8'd44: command <= 16'h7D_35;
+            8'd45: command <= 16'h7E_5A;
+            8'd46: command <= 16'h7F_69;
+            8'd47: command <= 16'h80_76;
+            8'd48: command <= 16'h81_80;
+            8'd49: command <= 16'h82_88;
+            8'd50: command <= 16'h83_8F;
+            8'd51: command <= 16'h84_96;
+            8'd52: command <= 16'h85_A3;
+            8'd53: command <= 16'h86_AF;
+            8'd54: command <= 16'h87_C4;
+            8'd55: command <= 16'h88_D7;
+            8'd56: command <= 16'h89_E8;
+
+            // Program exposure/gain limits with the automatic loops disabled.
+            8'd57: command <= 16'h13_E0;
+            8'd58: command <= 16'h00_00;
+            8'd59: command <= 16'h10_00;
+            8'd60: command <= 16'h0D_40;
+            8'd61: command <= 16'h14_18;
+            8'd62: command <= 16'hA5_05;
+            8'd63: command <= 16'hAB_07;
+            8'd64: command <= 16'h24_95;
+            8'd65: command <= 16'h25_33;
+            8'd66: command <= 16'h26_E3;
+            8'd67: command <= 16'h9F_78;
+            8'd68: command <= 16'hA0_68;
+            8'd69: command <= 16'hA1_03;
+            8'd70: command <= 16'hA6_D8;
+            8'd71: command <= 16'hA7_D8;
+            8'd72: command <= 16'hA8_F0;
+            8'd73: command <= 16'hA9_90;
+            8'd74: command <= 16'hAA_94;
+
+            // White-balance tuning, then enable AGC, AWB and AEC.
+            8'd75: command <= 16'h43_0A;
+            8'd76: command <= 16'h44_F0;
+            8'd77: command <= 16'h45_34;
+            8'd78: command <= 16'h46_58;
+            8'd79: command <= 16'h47_28;
+            8'd80: command <= 16'h48_3A;
+            8'd81: command <= 16'h59_88;
+            8'd82: command <= 16'h5A_88;
+            8'd83: command <= 16'h5B_44;
+            8'd84: command <= 16'h5C_67;
+            8'd85: command <= 16'h5D_49;
+            8'd86: command <= 16'h5E_0E;
+            8'd87: command <= 16'h6C_0A;
+            8'd88: command <= 16'h6D_55;
+            8'd89: command <= 16'h6E_11;
+            8'd90: command <= 16'h6F_9F;
+            8'd91: command <= 16'h6A_40;
+            8'd92: command <= 16'h01_40;
+            8'd93: command <= 16'h02_60;
+            8'd94: command <= 16'h41_08; // automatic white-balance gain
+            8'd95: command <= 16'h13_E7; // AGC + AWB + AEC
+
+            // Reassert the selected format after all tuning writes.
+            8'd96: command <= rgb555 ? 16'h40_F0 : 16'h40_D0;
+            8'd97: command <= color_bar ? 16'h12_16 : 16'h12_14;
+
+            // COM2: 1x output drive for ~10 cm jumpers (default is 2x).
+            // Softens edges / reduces crosstalk on long parallel wiring.
+            8'd98: command <= 16'h09_00;
+
+            default: command <= 16'hFF_FF;
+        endcase
+    end
+
+endmodule
+
+================================================================================
+FILE: src\sccb_init.v
+================================================================================
+`timescale 1ns / 1ps
+
+// OV7670 setup: ov7670_reg holds the register list, sccb_sender writes it one entry at a time.
+// config_done goes high after the last register is written.
+
+module sccb_init (
+    input  clk,
+    input  reset,
+    input  color_bar,
+    input  rgb555,
+    inout  sioc,
+    inout  siod,
+    output config_done,
+    output ack_error
+);
+
+    wire [7:0]  config_step;
+    wire [15:0] command;
+
+    ov7670_reg registers (
+        .clk(clk),
+        .config_step(config_step),
+        .color_bar(color_bar),
+        .rgb555(rgb555),
+        .command(command)
+    );
+
+    sccb_sender sender (
+        .clk(clk),
+        .reset(reset),
+        .command(command),
+        .config_step(config_step),
+        .sioc(sioc),
+        .siod(siod),
+        .done(config_done),
+        .ack_error(ack_error)
+    );
+
+endmodule
+
+================================================================================
+FILE: src\sccb_sender.v
+================================================================================
+`timescale 1ns / 1ps
+
+// OV7670 three-phase SCCB write controller.
+// Adapted from the supplied 2018 I2C_Controller write path:
+// one 24-bit packet {0x42, register, value}, with three released ACK slots.
+// The bus runs at 100 kHz and uses open-drain SIOC/SIOD.
+// 16'hFFFE = wait then skip to next step
+// 16'hFFFF = end of list
+
+module sccb_sender #(
+    parameter integer QUARTER_TICKS       = 250,      // 2.5 us quarters at 100 MHz
+    parameter integer POWERUP_QUARTERS    = 240_000,  // 0.6 s
+    parameter integer RESET_WAIT_QUARTERS = 80_000,   // 200 ms
+    parameter integer BUS_GAP_QUARTERS    = 8         // 20 us
+) (
+    input            clk,
+    input            reset,
+    input     [15:0] command,             // {reg addr, reg data}
+    output reg [7:0] config_step = 8'd0,
+    inout            sioc,
+    inout            siod,
+    output reg       done        = 1'b0,
+    output reg       ack_error   = 1'b0
+);
+
+    reg sioc_drive_low = 1'b0;
+    reg siod_drive_low = 1'b0;
+    assign sioc = sioc_drive_low ? 1'b0 : 1'bz;
+    assign siod = siod_drive_low ? 1'b0 : 1'bz;
+
+    localparam [7:0] CAMERA_ID = 8'h42;
+
+    localparam [4:0]
+        POWERUP      = 5'd0,
+        IDLE         = 5'd1,
+        START_HOLD   = 5'd2,
+        BIT_LOW      = 5'd3,
+        BIT_SETUP    = 5'd4,
+        BIT_HIGH     = 5'd5,
+        BIT_HOLD     = 5'd6,
+        BIT_FALL     = 5'd7,
+        STOP_DATA    = 5'd8,
+        STOP_CLOCK   = 5'd9,
+        STOP_RELEASE = 5'd10,
+        BUS_GAP      = 5'd11,
+        RESET_WAIT   = 5'd12;
+
+    reg [4:0]  state        = POWERUP;
+    reg [8:0]  tick_count   = 9'd0;
+    reg [17:0] delay_count  = 18'd0;
+    reg [3:0]  gap_count    = 4'd0;
+    reg [4:0]  transfer_bit = 5'd0;    // 24 data bits + three ACK slots
+    reg [23:0] write_packet = 24'd0;
+
+    wire state_tick = (tick_count == QUARTER_TICKS - 1);
+    wire ack_slot   = (transfer_bit == 5'd8) ||
+                      (transfer_bit == 5'd17) ||
+                      (transfer_bit == 5'd26);
+
+    always @(posedge clk) begin
+        if (reset) begin
+            state           <= POWERUP;
+            tick_count      <= 9'd0;
+            delay_count     <= 18'd0;
+            gap_count       <= 4'd0;
+            transfer_bit    <= 5'd0;
+            write_packet    <= 24'd0;
+            config_step     <= 8'd0;
+            done            <= 1'b0;
+            ack_error       <= 1'b0;
+            sioc_drive_low  <= 1'b0;
+            siod_drive_low  <= 1'b0;
+        end else if (!done) begin
+            if (state_tick)
+                tick_count <= 9'd0;
+            else
+                tick_count <= tick_count + 1'b1;
+
+            if (state_tick) begin
+                case (state)
+                    // Known-working examples wait about 0.6 s before SCCB.
+                    POWERUP: begin
+                        sioc_drive_low <= 1'b0;
+                        siod_drive_low <= 1'b0;
+                        if (delay_count == POWERUP_QUARTERS - 1) begin
+                            delay_count <= 18'd0;
+                            state <= IDLE;
+                        end else begin
+                            delay_count <= delay_count + 1'b1;
+                        end
+                    end
+
+                    IDLE: begin
+                        sioc_drive_low <= 1'b0;
+                        siod_drive_low <= 1'b0;
+                        if (command == 16'hFFFF) begin
+                            done <= 1'b1;
+                        end else if (command == 16'hFFFE) begin
+                            delay_count <= 18'd0;
+                            state <= RESET_WAIT;
+                        end else begin
+                            // Same packet layout as I2C_WDATA in the supplied
+                            // controller: slave address, sub-address, data.
+                            write_packet <= {CAMERA_ID, command};
+                            transfer_bit <= 5'd0;
+                            // START: SIOD falls while SIOC remains high.
+                            siod_drive_low <= 1'b1;
+                            state <= START_HOLD;
+                        end
+                    end
+
+                    START_HOLD: begin
+                        state <= BIT_LOW;
+                    end
+
+                    BIT_LOW: begin
+                        sioc_drive_low <= 1'b1;
+                        state <= BIT_SETUP;
+                    end
+
+                    BIT_SETUP: begin
+                        // MSB first. ACK slots are inputs (high impedance).
+                        if (ack_slot)
+                            siod_drive_low <= 1'b0;
+                        else
+                            siod_drive_low <= ~write_packet[23];
+                        state <= BIT_HIGH;
+                    end
+
+                    BIT_HIGH: begin
+                        sioc_drive_low <= 1'b0;
+                        state <= BIT_HOLD;
+                    end
+
+                    BIT_HOLD: begin
+                        // Match the supplied controller's ACKW1/2/3 behavior.
+                        // Keep running after NACK, but expose a sticky error.
+                        if (ack_slot && siod)
+                            ack_error <= 1'b1;
+                        state <= BIT_FALL;
+                    end
+
+                    BIT_FALL: begin
+                        sioc_drive_low <= 1'b1;
+                        if (transfer_bit == 5'd26) begin
+                            state <= STOP_DATA;
+                        end else begin
+                            if (!ack_slot)
+                                write_packet <= {write_packet[22:0], 1'b0};
+                            transfer_bit <= transfer_bit + 1'b1;
+                            state <= BIT_LOW;
+                        end
+                    end
+
+                    // STOP: SIOD rises while SIOC is high.
+                    STOP_DATA: begin
+                        siod_drive_low <= 1'b1;
+                        state <= STOP_CLOCK;
+                    end
+
+                    STOP_CLOCK: begin
+                        sioc_drive_low <= 1'b0;
+                        state <= STOP_RELEASE;
+                    end
+
+                    STOP_RELEASE: begin
+                        siod_drive_low <= 1'b0;
+                        gap_count <= 4'd0;
+                        state <= BUS_GAP;
+                    end
+
+                    // 20 us idle between register writes.
+                    BUS_GAP: begin
+                        if (gap_count == BUS_GAP_QUARTERS - 1) begin
+                            config_step <= config_step + 1'b1;
+                            state <= IDLE;
+                        end else begin
+                            gap_count <= gap_count + 1'b1;
+                        end
+                    end
+
+                    // 200 ms after the OV7670 software-reset command.
+                    RESET_WAIT: begin
+                        if (delay_count == RESET_WAIT_QUARTERS - 1) begin
+                            delay_count <= 18'd0;
+                            config_step <= config_step + 1'b1;
+                            state <= IDLE;
+                        end else begin
+                            delay_count <= delay_count + 1'b1;
+                        end
+                    end
+
+                    default: state <= POWERUP;
+                endcase
+            end
+        end
+    end
+
+endmodule
+
+================================================================================
+FILE: src\thermal_filter.v
+================================================================================
+`timescale 1ns / 1ps
+
+// Temporal filter between the SPI reader and the frame RAM, plus frame min/max.
+// Each pixel: new = old + (sample - old) / 4, where old is the same pixel of the
+// frame being displayed (the previous accepted frame), read through RAM port A.
+// A sample more than the motion threshold from old (2 K, or 5 K with motion_wide), or
+// any pixel while seed is high (no previous frame), is stored unfiltered so moving
+// objects leave no trail.
+// Because the old frame is the displayed bank, a rejected frame (bank not swapped)
+// never feeds the filter.
+//
+// Pixels arrive at least ~100 clocks apart, so port A time-shares:
+//   t0   : read request (displayed bank)      pix_we
+//   t0+1 : old value on a_dout, registered with the sample
+//   t0+2 : blend registered
+//   t0+3 : write to the fill bank, min/max update
+// The old value is registered before the arithmetic so the RAM output delay is not in
+// the same clock period as the subtract / compare / blend.
+// frame_min / frame_max cover pixels in 230..800 K only, like the reader's.
+
+module thermal_filter (
+    input             clk,
+    input             seed,
+    input             motion_wide,   // motion threshold 5 K instead of 2 K
+    input             disp_bank,
+    input             wr_bank,
+    input             frame_done,
+
+    input             pix_we,
+    input      [12:0] pix_addr,
+    input      [15:0] pix_data,
+
+    output            a_we,
+    output            a_bank,
+    output     [12:0] a_addr,
+    output     [15:0] a_din,
+    input      [15:0] a_dout,
+
+    output reg [15:0] frame_min = 16'd0,
+    output reg [15:0] frame_max = 16'd0
+);
+
+    localparam signed [16:0] MOTION_NARROW = 17'sd20;   // 2.0 K
+    localparam signed [16:0] MOTION_WIDE   = 17'sd50;   // 5.0 K
+    localparam        [15:0] TEMP_MIN      = 16'd2300;  // 230 K, as in mi48_spi_reader
+    localparam        [15:0] TEMP_MAX      = 16'd8000;  // 800 K
+
+    reg        we_q   = 1'b0;
+    reg [12:0] addr_q = 13'd0;
+    reg [15:0] data_q = 16'd0;
+
+    reg        we_r   = 1'b0;
+    reg [12:0] addr_r = 13'd0;
+    reg [15:0] data_r = 16'd0;
+    reg [15:0] old_r  = 16'd0;
+
+    reg        we_w   = 1'b0;
+    reg [12:0] addr_w = 13'd0;
+    reg [15:0] next_w = 16'd0;
+
+    always @(posedge clk) begin
+        we_q   <= pix_we;
+        addr_q <= pix_addr;
+        data_q <= pix_data;
+
+        we_r   <= we_q;
+        addr_r <= addr_q;
+        data_r <= data_q;
+        old_r  <= a_dout;
+    end
+
+    wire signed [16:0] d      = $signed({1'b0, data_r}) - $signed({1'b0, old_r});
+    wire signed [16:0] motion = motion_wide ? MOTION_WIDE : MOTION_NARROW;
+    wire               big    = (d > motion) || (d < -motion);
+    wire signed [16:0] step   = (d + 17'sd2) >>> 2;
+    wire        [15:0] blend  = old_r + step[15:0];
+    wire        [15:0] next   = (seed || big) ? data_r : blend;
+
+    always @(posedge clk) begin
+        we_w   <= we_r;
+        addr_w <= addr_r;
+        next_w <= next;
+    end
+
+    assign a_we   = we_w;
+    assign a_bank = we_w ? wr_bank : disp_bank;
+    assign a_addr = we_w ? addr_w : pix_addr;
+    assign a_din  = next_w;
+
+    reg [15:0] run_min = 16'd0;
+    reg [15:0] run_max = 16'd0;
+    reg        seen    = 1'b0;
+
+    wire in_rng   = (next_w >= TEMP_MIN) && (next_w <= TEMP_MAX);
+    wire seen_eff = seen && (addr_w != 13'd0);
+
+    always @(posedge clk) begin
+        if (we_w) begin
+            if (in_rng) begin
+                if (!seen_eff || next_w < run_min)
+                    run_min <= next_w;
+                if (!seen_eff || next_w > run_max)
+                    run_max <= next_w;
+                seen <= 1'b1;
+            end else if (addr_w == 13'd0) begin
+                seen <= 1'b0;
+            end
+        end
+
+        if (frame_done) begin
+            frame_min <= run_min;
+            frame_max <= run_max;
+        end
+    end
+
+endmodule
+
+================================================================================
+FILE: src\thermal_frame_ram.v
+================================================================================
+`timescale 1ns / 1ps
+
+// Two 80x62 x 16-bit thermal frames (0.1 K per LSB) in one true dual-port block RAM
+// (inferred, 16 x 9920, common clock, 1-cycle read latency on both ports).
+// Port A (thermal_filter): reads the displayed bank (previous frame) and writes the
+// bank being filled, one bank per access. Port B: display reads bank rd_bank.
+
+module thermal_frame_ram (
+    input             clk,
+    // port A: read/write
+    input             we_a,
+    input             bank_a,
+    input      [12:0] addr_a,
+    input      [15:0] din_a,
+    output reg [15:0] dout_a,
+    // port B: read
+    input             rd_bank,
+    input      [12:0] addr_b,
+    output reg [15:0] dout_b
+);
+
+    localparam integer PIXELS = 4960;
+
+    reg [15:0] mem [0:2 * PIXELS - 1];
+
+    wire [13:0] full_addr_a = bank_a  ? addr_a + PIXELS : {1'b0, addr_a};
+    wire [13:0] full_addr_b = rd_bank ? addr_b + PIXELS : {1'b0, addr_b};
+
+    always @(posedge clk) begin
+        dout_a <= mem[full_addr_a];
+        if (we_a)
+            mem[full_addr_a] <= din_a;
+    end
+
+    always @(posedge clk)
+        dout_b <= mem[full_addr_b];
+
+endmodule
+
+================================================================================
+FILE: src\thermal_hotspot.v
+================================================================================
+`timescale 1ns / 1ps
+
+// Hottest-spot tracker for the marker box and its temperature reading.
+// Watches the filtered pixels on their way into the frame RAM. Every frame it finds the
+// hottest pixel (230..800 K only) and notes the value at the current box position.
+// The outputs change once per FRAMES thermal frames (12 frames ~ 1 s at 12.5 FPS):
+//   - the reading is the box pixel averaged over those frames
+//   - the box only moves if, in the last frame, the hottest pixel is more than MARGIN
+//     above the box pixel; the reading is then that pixel's value in that frame
+// Until there is a box, the first complete frame sets it.
+// col / row / text / valid all change together. text is four glyph codes
+// {c0, c1, c2, tenths} for "c0 c1 c2 . tenths C" in Celsius:
+//   0..9 digits, 10 blank, 11 minus (marker_text adds '.' and 'C').
+
+module thermal_hotspot #(
+    parameter integer FRAMES = 12,    // 2..16
+    parameter integer MARGIN = 10     // 1.0 K
+) (
+    input             clk,
+    input             reset,
+    input             rd_start,     // one-cycle pulse: a new SPI frame read begins
+    input             frame_done,   // one-cycle pulse: the frame was complete and aligned
+    input             we,
+    input      [12:0] addr,
+    input      [15:0] data,
+
+    output reg        valid = 1'b0,
+    output reg [6:0]  col   = 7'd0,
+    output reg [5:0]  row   = 6'd0,
+    output reg [15:0] text  = {4{4'd10}}
+);
+
+    localparam [15:0] TEMP_MIN  = 16'd2300;   // 230 K, as in thermal_filter
+    localparam [15:0] TEMP_MAX  = 16'd8000;   // 800 K
+    localparam [15:0] ZERO_C    = 16'd2732;   // 0 C in 0.1 K
+    localparam [14:0] RECIP     = (262144 + FRAMES / 2) / FRAMES;   // 2^18 / FRAMES
+    localparam [3:0]  G_BLANK   = 4'd10;
+    localparam [3:0]  G_MINUS   = 4'd11;
+
+    // ---- per frame: hottest pixel, and the value at the box ----
+    reg        seen     = 1'b0;
+    reg [15:0] max_val  = 16'd0;
+    reg [12:0] max_addr = 13'd0;
+    reg        cur_seen = 1'b0;
+    reg [15:0] cur_val  = 16'd0;
+    reg [12:0] box_addr = 13'd0;
+
+    wire in_rng = (data >= TEMP_MIN) && (data <= TEMP_MAX);
+
+    always @(posedge clk) begin
+        if (reset || rd_start) begin
+            seen     <= 1'b0;
+            cur_seen <= 1'b0;
+        end else if (we) begin
+            if (in_rng && (!seen || data > max_val)) begin
+                seen     <= 1'b1;
+                max_val  <= data;
+                max_addr <= addr;
+            end
+            if (addr == box_addr) begin
+                cur_seen <= 1'b1;
+                cur_val  <= data;
+            end
+        end
+    end
+
+    // ---- once per FRAMES frames: decide, convert, publish ----
+    localparam [2:0]
+        IDLE = 3'd0,
+        AVG1 = 3'd1,
+        AVG2 = 3'd2,
+        CONV = 3'd3,
+        DIV  = 3'd4,
+        BCD  = 3'd5,
+        PUB  = 3'd6;
+
+    reg [2:0]  state    = IDLE;
+    reg        have     = 1'b0;      // a box position exists
+    reg [3:0]  win      = 4'd0;
+    reg [19:0] sum      = 20'd0;
+    reg [19:0] sum_full = 20'd0;
+    reg [34:0] prod     = 35'd0;
+    reg [15:0] reading  = 16'd0;     // 0.1 K
+
+    reg [12:0] rem_a = 13'd0;        // box_addr -> row, col
+    reg [5:0]  row_c = 6'd0;
+    reg        neg   = 1'b0;
+    reg [13:0] mag   = 14'd0;        // |tenths of a degree C|, at most 9999
+    reg [3:0]  d3 = 4'd0, d2 = 4'd0, d1 = 4'd0;
+
+    wire [19:0] sum_n  = sum + {4'd0, cur_val};
+    wire        hotter = {1'b0, max_val} > ({1'b0, cur_val} + MARGIN);
+    wire [34:0] prod_r = prod + 35'd131072;
+    wire [15:0] mag_w  = (reading < ZERO_C) ? ZERO_C - reading : reading - ZERO_C;
+
+    always @(posedge clk) begin
+        if (reset) begin
+            state <= IDLE;
+            have  <= 1'b0;
+            valid <= 1'b0;
+            win   <= 4'd0;
+            sum   <= 20'd0;
+        end else begin
+            case (state)
+                IDLE: if (frame_done) begin
+                    if (!have) begin
+                        if (seen) begin
+                            have     <= 1'b1;
+                            box_addr <= max_addr;
+                            reading  <= max_val;
+                            win      <= 4'd0;
+                            sum      <= 20'd0;
+                            state    <= CONV;
+                        end
+                    end else if (win == FRAMES - 1) begin
+                        win      <= 4'd0;
+                        sum      <= 20'd0;
+                        sum_full <= sum_n;
+                        if (seen && (!cur_seen || hotter)) begin
+                            box_addr <= max_addr;
+                            reading  <= max_val;
+                            state    <= CONV;
+                        end else begin
+                            state <= AVG1;
+                        end
+                    end else begin
+                        win <= win + 1'b1;
+                        sum <= sum_n;
+                    end
+                end
+
+                AVG1: begin
+                    prod  <= sum_full * RECIP;
+                    state <= AVG2;
+                end
+
+                AVG2: begin
+                    reading <= prod_r[33:18];
+                    state   <= CONV;
+                end
+
+                CONV: begin
+                    rem_a <= box_addr;
+                    row_c <= 6'd0;
+                    neg   <= (reading < ZERO_C);
+                    mag   <= (mag_w > 16'd9999) ? 14'd9999 : mag_w[13:0];
+                    d3    <= 4'd0;
+                    d2    <= 4'd0;
+                    d1    <= 4'd0;
+                    state <= DIV;
+                end
+
+                DIV: begin
+                    if (rem_a >= 13'd80) begin
+                        rem_a <= rem_a - 13'd80;
+                        row_c <= row_c + 1'b1;
+                    end else begin
+                        state <= BCD;
+                    end
+                end
+
+                BCD: begin
+                    if (mag >= 14'd1000) begin
+                        mag <= mag - 14'd1000;
+                        d3  <= d3 + 1'b1;
+                    end else if (mag >= 14'd100) begin
+                        mag <= mag - 14'd100;
+                        d2  <= d2 + 1'b1;
+                    end else if (mag >= 14'd10) begin
+                        mag <= mag - 14'd10;
+                        d1  <= d1 + 1'b1;
+                    end else begin
+                        state <= PUB;
+                    end
+                end
+
+                PUB: begin
+                    valid <= 1'b1;
+                    col   <= rem_a[6:0];
+                    row   <= row_c;
+                    if (d3 != 4'd0)
+                        text <= {d3, d2, d1, mag[3:0]};
+                    else if (d2 != 4'd0)
+                        text <= {neg ? G_MINUS : G_BLANK, d2, d1, mag[3:0]};
+                    else
+                        text <= {G_BLANK, neg ? G_MINUS : G_BLANK, d1, mag[3:0]};
+                    state <= IDLE;
+                end
+
+                default: state <= IDLE;
+            endcase
+        end
+    end
+
+endmodule
+
+================================================================================
+FILE: src\thermal_upscale.v
+================================================================================
+`timescale 1ns / 1ps
+
+// Bilinear upscale of the 80x62 thermal frame onto the 640x480 screen. Thermal coordinates
+// are in 1/8 pixel, zoomed around the screen centre: tc = ((screen - centre) * zoom >> 7)
+// + centre + offset. Zoom 128 with offset 0 is 8x in both directions and shows 60 of the
+// 62 rows (one row cropped top and bottom). A larger zoom shrinks the image; screen pixels
+// outside the frame come out with valid = 0.
+// One VGA pixel is 4 clocks, so the single RAM read port gives all 4 neighbours per pixel.
+// Interpolating the raw 0.1 K values keeps the range scaling after this stage smooth.
+//
+// sel follows the pixel clock, 2 clocks late to match the zoom stages: the coordinates
+// below are stable for sel 0..3 one pixel later. Reads are issued on sel 0..3 and return
+// 2 clocks later. Latency from x / y to t and valid is 15 clocks; both then hold for 4 clocks.
+//
+// Hot-spot marker: box is a square frame around thermal pixel (hot_col, hot_row), 3 thermal
+// pixels across, drawn in thermal coordinates so it follows zoom, offset, mirror and flip.
+// box = 1 on the outer ring (black), 2 on the inner ring (white), 0 elsewhere, aligned
+// with valid. hit is high while the scan is on the hot pixel itself, 3 clocks after x / y
+// and not aligned to anything: fusion_view uses it to find where the box is on screen.
+
+module thermal_upscale (
+    input                clk,
+    input                tick,
+    input         [9:0]  x,
+    input         [9:0]  y,
+    input                mirror_x,
+    input                flip_y,
+    input         [7:0]  zoom,
+    input  signed [9:0]  off_x,
+    input  signed [9:0]  off_y,
+    input                hot_on,
+    input         [6:0]  hot_col,
+    input         [5:0]  hot_row,
+    output reg    [12:0] rd_addr = 13'd0,
+    input         [15:0] rd_data,
+    output reg    [15:0] t       = 16'd0,
+    output               valid,
+    output        [1:0]  box,
+    output               hit
+);
+
+    localparam        [9:0]  X_LAST = 10'd639;   // last 1/8 column of the frame (80 * 8 - 1)
+    localparam        [9:0]  Y_LAST = 10'd495;   // last 1/8 row of the frame (62 * 8 - 1)
+    localparam signed [12:0] Y_CROP = 13'sd8;    // one thermal row cropped at the top
+    localparam        [9:0]  HALF   = 10'd4;     // thermal pixel centres are half a pixel in
+
+    reg [1:0] tick_d = 2'b00;
+    reg [1:0] sel    = 2'd0;
+    always @(posedge clk) begin
+        tick_d <= {tick_d[0], tick};
+        sel    <= tick_d[1] ? 2'd1 : sel + 1'b1;
+    end
+
+    // Zoom and offset in screen space, then mirror / flip inside the frame
+    reg signed [19:0] zx = 20'sd0;
+    reg signed [19:0] zy = 20'sd0;
+    reg signed [12:0] tcx = 13'sd0;
+    reg signed [12:0] tcy = 13'sd0;
+
+    wire signed [10:0] dx = $signed({1'b0, x}) - 11'sd320;
+    wire signed [10:0] dy = $signed({1'b0, y}) - 11'sd240;
+
+    always @(posedge clk) begin
+        zx  <= dx * $signed({1'b0, zoom});
+        zy  <= dy * $signed({1'b0, zoom});
+        tcx <= (zx >>> 7) + 13'sd320 + off_x;
+        tcy <= (zy >>> 7) + 13'sd240 + off_y + Y_CROP;
+    end
+
+    wire in_x = (tcx >= 13'sd0) && (tcx <= $signed({3'b000, X_LAST}));
+    wire in_y = (tcy >= 13'sd0) && (tcy <= $signed({3'b000, Y_LAST}));
+    wire [9:0] cx = (tcx < 13'sd0) ? 10'd0 : in_x ? tcx[9:0] : X_LAST;
+    wire [9:0] cy = (tcy < 13'sd0) ? 10'd0 : in_y ? tcy[9:0] : Y_LAST;
+
+    // valid_d[0] is registered with xm / ym, which are 12 clocks before t
+    reg [12:0] valid_d = 13'd0;
+    assign valid = valid_d[12];
+
+    reg [9:0] xm = 10'd0;
+    reg [9:0] ym = 10'd0;
+    reg [9:0] ux = 10'd0;
+    reg [9:0] uy = 10'd0;
+
+    // Marker box: position relative to one thermal pixel before the hot one, in 1/8 pixel.
+    // 0..23 is inside the 3x3-pixel square; the rings are 2/8 pixel wide each.
+    wire [10:0] bx = {1'b0, xm} + 11'd8 - {1'b0, hot_col, 3'b000};
+    wire [10:0] by = {1'b0, ym} + 11'd8 - {2'b00, hot_row, 3'b000};
+    wire in_box  = hot_on && valid_d[0] && (bx < 11'd24) && (by < 11'd24);
+    wire ring_k  = (bx < 11'd2) || (bx >= 11'd22) || (by < 11'd2) || (by >= 11'd22);
+    wire ring_w  = (bx < 11'd4) || (bx >= 11'd20) || (by < 11'd4) || (by >= 11'd20);
+    wire [1:0] box_raw = !in_box ? 2'd0 : ring_k ? 2'd1 : ring_w ? 2'd2 : 2'd0;
+
+    // box_raw goes with xm / ym, which are 12 clocks before valid
+    reg [23:0] box_d = 24'd0;
+    always @(posedge clk)
+        box_d <= {box_d[21:0], box_raw};
+    assign box = box_d[23:22];
+
+    assign hit = hot_on && valid_d[0] && (xm[9:3] == hot_col) && (ym[8:3] == hot_row);
+
+    wire [6:0] tx_w = ux[9:3];
+    wire [5:0] ty_w = uy[8:3];
+    wire [5:0] ty_n = (ty_w == 6'd61) ? 6'd61 : ty_w + 1'b1;
+
+    reg [6:0]  tx0 = 7'd0;
+    reg [6:0]  tx1 = 7'd0;
+    reg [12:0] row0 = 13'd0;
+    reg [12:0] row1 = 13'd0;
+    reg [2:0]  fx = 3'd0;
+    reg [2:0]  fy = 3'd0;
+
+    always @(posedge clk) begin
+        xm <= mirror_x ? X_LAST - cx : cx;
+        ym <= flip_y   ? Y_LAST - cy : cy;
+        valid_d <= {valid_d[11:0], in_x && in_y};
+
+        ux <= (xm > HALF) ? xm - HALF : 10'd0;
+        uy <= (ym > HALF) ? ym - HALF : 10'd0;
+
+        tx0  <= tx_w;
+        tx1  <= (tx_w == 7'd79) ? 7'd79 : tx_w + 1'b1;
+        row0 <= {1'b0, ty_w, 6'd0} + {3'b000, ty_w, 4'd0};
+        row1 <= {1'b0, ty_n, 6'd0} + {3'b000, ty_n, 4'd0};
+        fx   <= ux[2:0];
+        fy   <= uy[2:0];
+
+        case (sel)
+            2'd0:    rd_addr <= row0 + tx0;
+            2'd1:    rd_addr <= row0 + tx1;
+            2'd2:    rd_addr <= row1 + tx0;
+            default: rd_addr <= row1 + tx1;
+        endcase
+    end
+
+    reg [15:0] a = 16'd0, b = 16'd0, c = 16'd0;
+    reg [15:0] a1 = 16'd0, b1 = 16'd0, c1 = 16'd0, d1 = 16'd0;
+    reg [2:0]  fx_h = 3'd0, fy_h = 3'd0;
+    reg [2:0]  fx1 = 3'd0, fy1 = 3'd0;
+
+    // The last sample comes back after the coordinates moved on, so the fractions are held.
+    always @(posedge clk) begin
+        if (sel == 2'd3) begin
+            fx_h <= fx;
+            fy_h <= fy;
+        end
+        case (sel)
+            2'd2: a <= rd_data;
+            2'd3: b <= rd_data;
+            2'd0: c <= rd_data;
+            default: begin
+                a1  <= a;
+                b1  <= b;
+                c1  <= c;
+                d1  <= rd_data;
+                fx1 <= fx_h;
+                fy1 <= fy_h;
+            end
+        endcase
+    end
+
+    wire [3:0] fx_inv = 4'd8 - fx1;
+    wire [3:0] fy_inv = 4'd8 - fy1;
+
+    reg [18:0] ma = 19'd0, mb = 19'd0, mc = 19'd0, md = 19'd0;
+    reg [18:0] top = 19'd0, bot = 19'd0;
+    reg [21:0] mt = 22'd0, mu = 22'd0;
+    reg [2:0]  fy2 = 3'd0, fy3 = 3'd0;
+    reg [3:0]  fy_inv2 = 4'd0, fy_inv3 = 4'd0;
+
+    wire [21:0] sum = mt + mu + 22'd32;
+
+    always @(posedge clk) begin
+        ma <= a1 * fx_inv;
+        mb <= b1 * fx1;
+        mc <= c1 * fx_inv;
+        md <= d1 * fx1;
+        fy2 <= fy1;
+        fy_inv2 <= fy_inv;
+
+        top <= ma + mb;
+        bot <= mc + md;
+        fy3 <= fy2;
+        fy_inv3 <= fy_inv2;
+
+        mt <= top * fy_inv3;
+        mu <= bot * fy3;
+
+        t <= sum[21:6];
+    end
+
+endmodule
+
+================================================================================
+FILE: src\top_fusion.v
+================================================================================
+`timescale 1ns / 1ps
+
+// Thermal + optical fusion on the Basys 3.
+//   Thermal-44 (MI48, 80x62, Pmod JA) -> temporal filter -> double-buffered BRAM -> bilinear upscale
+//   OV7670 (320x240, Pmod JB + JC)    -> luma + Sobel -> 8-bit BRAM
+//   both -> fusion_view -> VGA 640x480
+//   thermal_hotspot -> box around the hottest pixel with its temperature (not in view 1)
+//
+// LEDs:
+//   0 = config_done (MI48 configured and streaming)
+//   1 = I2C error seen (NACK/timeout, sticky; init retries automatically)
+//   2 = DATA_READY level
+//   3 = toggles on every displayed thermal frame (when it is swapped in)
+//   4 = SPI frame read in progress (CS low)
+//   5 = MI48 nRESET level
+//   6 = SPI sync error: DATA_READY fell early (sensor saw extra SCLK edges), sticky
+//   7 = SPI sync error: DATA_READY stayed high (sensor missed SCLK edges), sticky
+//   8, 9 = unused (off)
+//   10 = OV7670 configured
+//   11 = SCCB NACK seen (sticky)
+//   12 = PCLK heartbeat
+//   13 = toggles on camera VSYNC edges
+//   14 = toggles on camera HREF edges
+//   15 = toggles on optical pixel writes
+//
+// Switches:
+//   sw[0] = mirror thermal image horizontally (default orientation is turned 180 degrees)
+//   sw[1] = flip thermal image vertically
+//   sw[2] = fixed 15-40 C range instead of auto range
+//   sw[3] = ordered dither to the 4-bit VGA DAC (smoother optical and thermal shading)
+//   sw[4] = bypass the temporal filter (debug: raw frames straight to the RAM)
+//   sw[5] = thermal grayscale instead of colour palette
+//   sw[7:6] = view: 0 thermal, 1 optical, 2 thermal + edges, 3 optical + hot colour
+//   sw[8] = buttons: 0 move thermal image, 1 thermal zoom (U/D) and edge threshold (L/R)
+//   sw[9]  = MI48 temporal filter      (0xD0 bits 0+1, strength 0xD1-0xD2) - applied on btnC
+//   sw[10] = MI48 rolling average      (0xD0 bit 2)                        - applied on btnC
+//   sw[11] = MI48 median filter 3x3    (0xD0 bit 6)                        - applied on btnC
+//   sw[12] = MI48 median filter 5x5    (0xD0 bits 5+6)                     - applied on btnC
+//   sw[13] = 7-segment shows the MI48 firmware version
+//   sw[14] = FPGA temporal filter motion threshold 5 K instead of 2 K
+//   sw[15] = btnC also resets the alignment (off: btnC keeps it)
+//
+// 7-segment shows the alignment (sw[8] = 0: off_x off_y, 1: scale thr),
+// or with sw[13] the MI48 firmware version {FW_VERSION_1, FW_VERSION_2}
+//
+// btnC = restart MI48 bring-up and clear errors; with sw[15] also reset the alignment
+
+module top_fusion (
+    input         clk,
+    input         btnC,
+    input         btnU,
+    input         btnD,
+    input         btnL,
+    input         btnR,
+    input  [15:0] sw,
+    output [15:0] led,
+    output [6:0]  seg,
+    output        dp,
+    output [3:0]  an,
+    output        uart_tx,
+
+    output        hsync,
+    output        vsync,
+    output [3:0]  vgaRed,
+    output [3:0]  vgaGreen,
+    output [3:0]  vgaBlue,
+
+    output        thermal_sclk,
+    output        thermal_mosi,
+    input         thermal_miso,
+    output        thermal_cs_n,
+    inout         thermal_scl,
+    inout         thermal_sda,
+    output        thermal_rst_n,
+    input         thermal_drdy,
+
+    output        xclk,
+    input         pclk,
+    input         cam_vsync,
+    input         href,
+    input  [7:0]  d,
+    inout         sioc,
+    inout         siod,
+    output        cam_reset,
+    output        pwdn
+);
+
+    // SPI timing. SCLK = 100 MHz / (2 * SPI_SCLK_HALF), frame rate ~ 25 FPS / FRAME_RATE_DIV.
+    //   SPI_SCLK_HALF 6 = 8.33 MHz: a 5040-word frame takes ~10 ms of the 80 ms period at
+    //   FRAME_RATE_DIV 2 (~12.5 FPS). If a UART dump shows link errors, go back to 16
+    //   (3.13 MHz, ~26 ms, checked clean). The MI48 must be read out within one period at
+    //   its maximum rate (STATUS.READOUT_TOO_SLOW), so don't go below ~2.1 MHz (23).
+    //   At FRAME_RATE_DIV 1 the MI48 sent frame 1 and then stopped releasing frames
+    //   (header frozen, tear line on screen).
+    // Each read starts with 8 words before the 80-word header: the last 8 pixels of the
+    // previous frame (tools/dump_frames.py: the header frame counter is word 8, and the
+    // header CRC matches the pixels plus the next read's first 8 words). The reader stores
+    // them as the last 8 pixels, one frame late.
+    localparam integer SPI_LEAD_WORDS = 8;
+    localparam integer SPI_SCLK_HALF  = 6;
+    localparam [7:0]   FRAME_RATE_DIV = 8'd2;
+
+    localparam integer THERMAL_WORDS  = 80 + 4960;   // header + pixels, as dumped over the UART
+
+    // Were switches in the optical-only design; fixed here to free the switches
+    localparam CAM_INVERT_VSYNC = 1'b0;
+    localparam CAM_SWAP_BYTES   = 1'b0;
+
+    reg [1:0] btn_sync = 2'b00;
+    always @(posedge clk) btn_sync <= {btn_sync[0], btnC};
+    wire reset = btn_sync[1];
+
+    // ---- Thermal capture ----
+
+    wire        config_done;
+    wire        i2c_error;
+    wire [7:0]  frame_mode;
+    wire [15:0] fw_version;
+
+    mi48_ctrl #(
+        .FRAME_RATE_DIV(FRAME_RATE_DIV)
+    ) thermal_setup (
+        .clk(clk),
+        .reset(reset),
+        .filters(sw[12:9]),
+        .thermal_rst_n(thermal_rst_n),
+        .scl(thermal_scl),
+        .sda(thermal_sda),
+        .config_done(config_done),
+        .i2c_error(i2c_error),
+        .sensor_type(),
+        .frame_mode(frame_mode),
+        .fw_version(fw_version)
+    );
+
+    wire        raw_we;
+    wire [13:0] raw_idx;
+    wire [15:0] raw_word;
+    wire        pix_we;
+    wire [12:0] pix_addr;
+    wire [15:0] pix_data;
+    wire        frame_done;
+    wire        sync_early;
+    wire        sync_late;
+
+    mi48_spi_reader #(
+        .SCLK_HALF(SPI_SCLK_HALF),
+        .LEAD_WORDS(SPI_LEAD_WORDS)
+    ) thermal_capture (
+        .clk(clk),
+        .reset(reset),
+        .enable(config_done),
+        .has_header(~frame_mode[5]),
+        .data_ready(thermal_drdy),
+        .miso(thermal_miso),
+        .sclk(thermal_sclk),
+        .cs_n(thermal_cs_n),
+        .mosi(thermal_mosi),
+        .pix_we(pix_we),
+        .pix_addr(pix_addr),
+        .pix_data(pix_data),
+        .frame_done(frame_done),
+        .frame_count(),
+        .frame_min(),
+        .frame_max(),
+        .frame_center(),
+        .raw_we(raw_we),
+        .raw_idx(raw_idx),
+        .raw_word(raw_word),
+        .sync_early(sync_early),
+        .sync_late(sync_late)
+    );
+
+    // VGA timing, declared here because the bank swap waits for vertical blanking
+    wire       video_on;
+    wire       p_tick;
+    wire       hsync_raw;
+    wire       vsync_raw;
+    wire [9:0] vga_x;
+    wire [9:0] vga_y;
+
+    // The reader fills one bank while VGA shows the other. An accepted frame is swapped in
+    // at the start of vertical blanking, so the picture and its colour range never change
+    // part-way down the screen. If the next SPI read starts first (CS low), the swap is
+    // done at once: the filter needs the banks settled before the first pixel arrives.
+    wire frame_accept = frame_done;
+    wire vblank_start = p_tick && (vga_x == 10'd0) && (vga_y == 10'd480);
+
+    reg        swap_pending = 1'b0;
+    wire       swap_now     = swap_pending && (vblank_start || !thermal_cs_n);
+
+    reg        frame_valid  = 1'b0;
+    reg        frame_toggle = 1'b0;
+    reg        disp_bank    = 1'b0;
+    always @(posedge clk) begin
+        if (reset || !config_done) begin
+            frame_valid  <= 1'b0;
+            swap_pending <= 1'b0;
+        end else begin
+            if (frame_accept) begin
+                swap_pending <= 1'b1;
+            end else if (swap_now) begin
+                swap_pending <= 1'b0;
+                frame_valid  <= 1'b1;
+                frame_toggle <= ~frame_toggle;
+                disp_bank    <= ~disp_bank;
+            end
+        end
+    end
+
+    wire [12:0] rd_addr;
+    wire [15:0] rd_data;
+
+    // Temporal filter on RAM port A: reads the displayed bank, writes the fill bank.
+    wire        ram_we;
+    wire        ram_bank;
+    wire [12:0] ram_addr;
+    wire [15:0] ram_din;
+    wire [15:0] ram_dout;
+    wire [15:0] frame_min;
+    wire [15:0] frame_max;
+
+    thermal_filter filt (
+        .clk(clk),
+        .seed(~frame_valid || sw[4]),
+        .motion_wide(sw[14]),
+        .disp_bank(disp_bank),
+        .wr_bank(~disp_bank),
+        .frame_done(frame_done),
+        .pix_we(pix_we),
+        .pix_addr(pix_addr),
+        .pix_data(pix_data),
+        .a_we(ram_we),
+        .a_bank(ram_bank),
+        .a_addr(ram_addr),
+        .a_din(ram_din),
+        .a_dout(ram_dout),
+        .frame_min(frame_min),
+        .frame_max(frame_max)
+    );
+
+    thermal_frame_ram thermal_buf (
+        .clk(clk),
+        .we_a(ram_we),
+        .bank_a(ram_bank),
+        .addr_a(ram_addr),
+        .din_a(ram_din),
+        .dout_a(ram_dout),
+        .rd_bank(disp_bank),
+        .addr_b(rd_addr),
+        .dout_b(rd_data)
+    );
+
+    // Hot-spot marker: hottest filtered pixel and its temperature, updated every 12 frames
+    reg  cs_d = 1'b1;
+    always @(posedge clk) cs_d <= thermal_cs_n;
+    wire rd_start = cs_d && !thermal_cs_n;
+
+    wire        hot_valid;
+    wire [6:0]  hot_col;
+    wire [5:0]  hot_row;
+    wire [15:0] hot_text;
+
+    thermal_hotspot hotspot (
+        .clk(clk),
+        .reset(reset || !config_done),
+        .rd_start(rd_start),
+        .frame_done(frame_done),
+        .we(ram_we),
+        .addr(ram_addr),
+        .data(ram_din),
+        .valid(hot_valid),
+        .col(hot_col),
+        .row(hot_row),
+        .text(hot_text)
+    );
+
+    // frame_min / frame_max are latched on frame_done and hold until the next one, so the
+    // view takes them when the frame is swapped in
+    reg new_frame = 1'b0;
+    always @(posedge clk)
+        new_frame <= swap_now && !frame_accept;
+
+    // ---- Optical capture ----
+
+    wire cam_done;
+    wire sccb_ack_error;
+
+    assign pwdn      = 1'b0;
+    assign cam_reset = 1'b1;
+
+    cam_xclk cam_clock (
+        .clk_in1(clk),
+        .clk_out1(xclk)
+    );
+
+    sccb_init camera_setup (
+        .clk(clk),
+        .reset(1'b0),
+        .color_bar(1'b0),
+        .rgb555(1'b0),
+        .sioc(sioc),
+        .siod(siod),
+        .config_done(cam_done),
+        .ack_error(sccb_ack_error)
+    );
+
+    wire [16:0] cam_addr;
+    wire [15:0] cam_data;
+    wire        cam_we;
+    wire [8:0]  cam_col;
+    wire [7:0]  cam_row;
+
+    ov7670 camera_capture (
+        .pclk(pclk),
+        .cam_vsync(cam_vsync),
+        .href(href),
+        .d(d),
+        .enable(cam_done),
+        .invert_vsync(CAM_INVERT_VSYNC),
+        .swap_bytes(CAM_SWAP_BYTES),
+        .wr_addr(cam_addr),
+        .wr_data(cam_data),
+        .wr_en(cam_we),
+        .wr_col(cam_col),
+        .wr_row(cam_row)
+    );
+
+    wire signed [9:0] off_x;
+    wire signed [9:0] off_y;
+    wire        [7:0] opt_scale;
+    wire        [6:0] edge_thr;
+
+    fusion_cal cal (
+        .clk(clk),
+        .reset(reset && sw[15]),
+        .btnU(btnU),
+        .btnD(btnD),
+        .btnL(btnL),
+        .btnR(btnR),
+        .cal_alt(sw[8]),
+        .off_x(off_x),
+        .off_y(off_y),
+        .scale(opt_scale),
+        .thr(edge_thr)
+    );
+
+    // edge_thr only moves on a button press, so one pclk register is enough
+    reg [6:0] edge_thr_p = 7'd48;
+    always @(posedge pclk) edge_thr_p <= edge_thr;
+
+    wire        opt_we;
+    wire [16:0] opt_wr_addr;
+    wire [7:0]  opt_wr_data;
+
+    optical_sobel sobel (
+        .pclk(pclk),
+        .in_we(cam_we),
+        .in_addr(cam_addr),
+        .in_col(cam_col),
+        .in_row(cam_row),
+        .in_rgb(cam_data),
+        .thr(edge_thr_p),
+        .out_we(opt_we),
+        .out_addr(opt_wr_addr),
+        .out_data(opt_wr_data)
+    );
+
+    wire [16:0] opt_rd_addr;
+    wire [7:0]  opt_rd_data;
+
+    optical_frame_ram opt_buf (
+        .pclk(pclk),
+        .we(opt_we),
+        .wr_addr(opt_wr_addr),
+        .wr_data(opt_wr_data),
+        .clk(clk),
+        .rd_addr(opt_rd_addr),
+        .rd_data(opt_rd_data)
+    );
+
+    // ---- Video ----
+
+    vga_controller vga_c (
+        .clk_100MHz(clk),
+        .reset(1'b0),
+        .hsync(hsync_raw),
+        .vsync(vsync_raw),
+        .video_on(video_on),
+        .p_tick(p_tick),
+        .x(vga_x),
+        .y(vga_y)
+    );
+
+    wire [11:0] vga_rgb;
+
+    fusion_view view (
+        .clk(clk),
+        .tick(p_tick),
+        .x(vga_x),
+        .y(vga_y),
+        .video_on(video_on),
+        .hsync_in(hsync_raw),
+        .vsync_in(vsync_raw),
+        .frame_valid(frame_valid),
+        .new_frame(new_frame),
+        .t_min(frame_min),
+        .t_max(frame_max),
+        // The thermal image is turned 180 degrees by default; sw[0] / sw[1] undo each half
+        .mirror_x(~sw[0]),
+        .flip_y(~sw[1]),
+        .fixed_range(sw[2]),
+        .gray(sw[5]),
+        .dither(sw[3]),
+        .mode(sw[7:6]),
+        .off_x(off_x),
+        .off_y(off_y),
+        .scale(opt_scale),
+        .hot_valid(hot_valid),
+        .hot_col(hot_col),
+        .hot_row(hot_row),
+        .hot_text(hot_text),
+        .rd_addr(rd_addr),
+        .rd_data(rd_data),
+        .opt_addr(opt_rd_addr),
+        .opt_data(opt_rd_data),
+        .rgb(vga_rgb),
+        .hsync(hsync),
+        .vsync(vsync)
+    );
+
+    assign vgaRed   = vga_rgb[11:8];
+    assign vgaGreen = vga_rgb[7:4];
+    assign vgaBlue  = vga_rgb[3:0];
+
+    // Debug: raw frames to the PC over the USB-UART (tools/dump_frames.py)
+    uart_dump #(
+        .WORDS(THERMAL_WORDS)
+    ) uart (
+        .clk(clk),
+        .frame_done(frame_done),
+        .sync_early(sync_early),
+        .sync_late(sync_late),
+        .raw_we(raw_we),
+        .raw_idx(raw_idx),
+        .raw_word(raw_word),
+        .tx(uart_tx)
+    );
+
+    // 7-segment: alignment settings or MI48 firmware version
+    reg [15:0] dbg_word = 16'd0;
+    always @(posedge clk)
+        dbg_word <= sw[13] ? fw_version :
+                    sw[8]  ? {opt_scale, 1'b0, edge_thr} : {off_x[7:0], off_y[7:0]};
+
+    reg [17:0] seg_cnt = 18'd0;
+    always @(posedge clk) seg_cnt <= seg_cnt + 1'b1;
+
+    reg [3:0] nibble;
+    always @(*) begin
+        case (seg_cnt[17:16])
+            2'd0:    nibble = dbg_word[3:0];
+            2'd1:    nibble = dbg_word[7:4];
+            2'd2:    nibble = dbg_word[11:8];
+            default: nibble = dbg_word[15:12];
+        endcase
+    end
+
+    reg [6:0] seg_n;   // active low, {g f e d c b a}
+    always @(*) begin
+        case (nibble)
+            4'h0: seg_n = 7'b1000000;
+            4'h1: seg_n = 7'b1111001;
+            4'h2: seg_n = 7'b0100100;
+            4'h3: seg_n = 7'b0110000;
+            4'h4: seg_n = 7'b0011001;
+            4'h5: seg_n = 7'b0010010;
+            4'h6: seg_n = 7'b0000010;
+            4'h7: seg_n = 7'b1111000;
+            4'h8: seg_n = 7'b0000000;
+            4'h9: seg_n = 7'b0010000;
+            4'hA: seg_n = 7'b0001000;
+            4'hB: seg_n = 7'b0000011;
+            4'hC: seg_n = 7'b1000110;
+            4'hD: seg_n = 7'b0100001;
+            4'hE: seg_n = 7'b0000110;
+            default: seg_n = 7'b0001110;
+        endcase
+    end
+
+    assign seg = seg_n;
+    assign dp  = 1'b1;
+    assign an  = ~(4'b0001 << seg_cnt[17:16]);
+
+    // Camera activity for the LEDs, synchronised into clk
+    reg [2:0]  v_meta = 3'd0;
+    reg [2:0]  h_meta = 3'd0;
+    reg [2:0]  w_meta = 3'd0;
+    reg        v_edge_led = 1'b0;
+    reg        h_edge_led = 1'b0;
+    reg        w_edge_led = 1'b0;
+    reg [23:0] pclk_div = 24'd0;
+
+    always @(posedge clk) begin
+        v_meta <= {v_meta[1:0], cam_vsync};
+        h_meta <= {h_meta[1:0], href};
+        w_meta <= {w_meta[1:0], cam_we};
+        if (v_meta[2] ^ v_meta[1])
+            v_edge_led <= ~v_edge_led;
+        if (h_meta[2] ^ h_meta[1])
+            h_edge_led <= ~h_edge_led;
+        if (w_meta[1] & ~w_meta[2])
+            w_edge_led <= ~w_edge_led;
+    end
+
+    always @(posedge pclk) pclk_div <= pclk_div + 1'b1;
+
+    assign led[0]  = config_done;
+    assign led[1]  = i2c_error;
+    assign led[2]  = thermal_drdy;
+    assign led[3]  = frame_toggle;
+    assign led[4]  = ~thermal_cs_n;
+    assign led[5]  = thermal_rst_n;
+    assign led[6]  = sync_early;
+    assign led[7]  = sync_late;
+    assign led[8]  = 1'b0;
+    assign led[9]  = 1'b0;
+    assign led[10] = cam_done;
+    assign led[11] = sccb_ack_error;
+    assign led[12] = pclk_div[23];
+    assign led[13] = v_edge_led;
+    assign led[14] = h_edge_led;
+    assign led[15] = w_edge_led;
+
+endmodule
+
+================================================================================
+FILE: src\uart_dump.v
+================================================================================
+`timescale 1ns / 1ps
+
+// Debug: sends one raw SPI frame over the Basys 3 USB-UART after a frame_done.
+//   packet = DE AD BE EF, flags, WORDS words as received (MSB first), 16-bit sum of the words
+//   flags  = {5'd0, sync_late, sync_early, 1'b0}   (bit 0 was the reader's CRC result)
+// Capture is frozen while a packet is going out, so frames during the ~110 ms
+// transfer (at 921600 baud) are skipped. 8N1.
+
+module uart_dump #(
+    parameter integer CLKS_PER_BIT = 108,     // 100 MHz / 921600
+    parameter integer WORDS        = 5049
+) (
+    input         clk,
+    input         frame_done,
+    input         sync_early,
+    input         sync_late,
+    input         raw_we,
+    input  [13:0] raw_idx,
+    input  [15:0] raw_word,
+    output        tx
+);
+
+    reg [15:0] mem [0:WORDS - 1];
+    reg [15:0] rdata = 16'd0;
+    reg [12:0] widx  = 13'd0;
+    reg        sending = 1'b0;
+
+    always @(posedge clk) begin
+        if (raw_we && !sending && raw_idx < WORDS)
+            mem[raw_idx[12:0]] <= raw_word;
+        rdata <= mem[widx];
+    end
+
+    // byte transmitter
+    reg [7:0]  tx_data  = 8'd0;
+    reg        tx_valid = 1'b0;
+    reg        busy     = 1'b0;
+    reg [9:0]  shift    = 10'h3FF;
+    reg [3:0]  nbits    = 4'd0;
+    reg [15:0] baud_cnt = 16'd0;
+    wire       tx_ready = !busy && !tx_valid;
+
+    assign tx = shift[0];
+
+    always @(posedge clk) begin
+        if (!busy) begin
+            if (tx_valid) begin
+                shift    <= {1'b1, tx_data, 1'b0};
+                nbits    <= 4'd10;
+                baud_cnt <= 16'd0;
+                busy     <= 1'b1;
+            end
+        end else if (baud_cnt == CLKS_PER_BIT - 1) begin
+            baud_cnt <= 16'd0;
+            shift    <= {1'b1, shift[9:1]};
+            nbits    <= nbits - 1'b1;
+            if (nbits == 4'd1)
+                busy <= 1'b0;
+        end else begin
+            baud_cnt <= baud_cnt + 1'b1;
+        end
+    end
+
+    // packet sequencer
+    localparam [2:0]
+        IDLE  = 3'd0,
+        HDR   = 3'd1,
+        FETCH = 3'd2,
+        HI    = 3'd3,
+        LO    = 3'd4,
+        SUM_H = 3'd5,
+        SUM_L = 3'd6;
+
+    reg [2:0] st     = IDLE;
+    reg [2:0] hcnt   = 3'd0;
+    reg [2:0] flags  = 3'd0;
+    reg [15:0] sum   = 16'd0;
+
+    reg [7:0] hdr_byte;
+    always @(*) begin
+        case (hcnt)
+            3'd0:    hdr_byte = 8'hDE;
+            3'd1:    hdr_byte = 8'hAD;
+            3'd2:    hdr_byte = 8'hBE;
+            3'd3:    hdr_byte = 8'hEF;
+            default: hdr_byte = {5'd0, flags};
+        endcase
+    end
+
+    always @(posedge clk) begin
+        tx_valid <= 1'b0;
+        case (st)
+            IDLE: begin
+                if (frame_done) begin
+                    flags   <= {sync_late, sync_early, 1'b0};
+                    hcnt    <= 3'd0;
+                    sum     <= 16'd0;
+                    sending <= 1'b1;
+                    st      <= HDR;
+                end
+            end
+
+            HDR: if (tx_ready) begin
+                tx_data  <= hdr_byte;
+                tx_valid <= 1'b1;
+                if (hcnt == 3'd4) begin
+                    widx <= 13'd0;
+                    st   <= FETCH;
+                end else begin
+                    hcnt <= hcnt + 1'b1;
+                end
+            end
+
+            FETCH: st <= HI;
+
+            HI: if (tx_ready) begin
+                tx_data  <= rdata[15:8];
+                tx_valid <= 1'b1;
+                sum      <= sum + rdata;
+                st       <= LO;
+            end
+
+            LO: if (tx_ready) begin
+                tx_data  <= rdata[7:0];
+                tx_valid <= 1'b1;
+                if (widx == WORDS - 1) begin
+                    st <= SUM_H;
+                end else begin
+                    widx <= widx + 1'b1;
+                    st   <= FETCH;
+                end
+            end
+
+            SUM_H: if (tx_ready) begin
+                tx_data  <= sum[15:8];
+                tx_valid <= 1'b1;
+                st       <= SUM_L;
+            end
+
+            SUM_L: if (tx_ready) begin
+                tx_data  <= sum[7:0];
+                tx_valid <= 1'b1;
+                sending  <= 1'b0;
+                st       <= IDLE;
+            end
+
+            default: st <= IDLE;
+        endcase
+    end
+
+endmodule
+
+================================================================================
+FILE: src\vga_controller.v
+================================================================================
+`timescale 1ns / 1ps
+
+// 640x480 at 60 Hz VGA timing from the 100 MHz clock.
+// 800 pixels per line x 525 lines x 60 frames ~ 25.2 MHz pixel rate; p_tick is a
+// one-in-four clock enable, not a separate clock. x / y count the whole line and
+// frame (0..799, 0..524); video_on marks the visible 640x480 area.
+// hsync / vsync are active high and registered, so they come one clock after x / y.
+
+module vga_controller (
+    input        clk_100MHz,
+    input        reset,
+    output       video_on,
+    output       hsync,
+    output       vsync,
+    output       p_tick,
+    output [9:0] x,
+    output [9:0] y
+);
+
+    localparam integer HD   = 640;   // visible pixels
+    localparam integer HF   = 16;    // front porch
+    localparam integer HB   = 48;    // back porch
+    localparam integer HR   = 96;    // sync pulse
+    localparam integer HMAX = HD + HF + HB + HR - 1;
+
+    // Vertical sync sits after 33 lines and the back porch is 10. VESA has these the other
+    // way round, but the monitor locks to it and the alignment was set on it, so it stays.
+    localparam integer VD   = 480;
+    localparam integer VF   = 33;
+    localparam integer VB   = 10;
+    localparam integer VR   = 2;
+    localparam integer VMAX = VD + VF + VB + VR - 1;
+
+    reg [1:0] tick_cnt = 2'd0;
+    always @(posedge clk_100MHz or posedge reset)
+        if (reset)
+            tick_cnt <= 2'd0;
+        else
+            tick_cnt <= tick_cnt + 1'b1;
+
+    wire tick = (tick_cnt == 2'd0);
+
+    reg [9:0] h_count = 10'd0;
+    reg [9:0] v_count = 10'd0;
+    reg       h_sync  = 1'b0;
+    reg       v_sync  = 1'b0;
+
+    wire h_sync_next = (h_count >= HD + HF) && (h_count < HD + HF + HR);
+    wire v_sync_next = (v_count >= VD + VF) && (v_count < VD + VF + VR);
+
+    always @(posedge clk_100MHz or posedge reset)
+        if (reset) begin
+            h_count <= 10'd0;
+            v_count <= 10'd0;
+            h_sync  <= 1'b0;
+            v_sync  <= 1'b0;
+        end else begin
+            h_sync <= h_sync_next;
+            v_sync <= v_sync_next;
+
+            if (tick) begin
+                if (h_count == HMAX) begin
+                    h_count <= 10'd0;
+                    if (v_count == VMAX)
+                        v_count <= 10'd0;
+                    else
+                        v_count <= v_count + 1'b1;
+                end else begin
+                    h_count <= h_count + 1'b1;
+                end
+            end
+        end
+
+    assign video_on = (h_count < HD) && (v_count < VD);
+    assign hsync    = h_sync;
+    assign vsync    = v_sync;
+    assign x        = h_count;
+    assign y        = v_count;
+    assign p_tick   = tick;
+
+endmodule
+

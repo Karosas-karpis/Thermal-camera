@@ -1,83 +1,86 @@
-# Hierarchy
+# Hierarchy (TOP.SchDoc rebuild with signal harnesses)
 
-Top-sheet work for `FPGA_Project`. Port names already drawn on the sheets stay, including `PCLK`, `xlk`, `SCL`, `SDA`, `D0`–`D7`, `CCLK/MCLK`, `PB15A / CSSPIN`, `PB11B / MOSI`, and `PB11A / MISO`.
+Guide for rebuilding `TOP.SchDoc`. Most signals between sheets now travel in **signal harnesses**; only four plain ports and two USB lines are left. Port and harness names below were read from the `.SchDoc` and `.Harness` files on 2026-12-02 (late evening). Pin-level detail is in `connections.md`; this file is only about how the sheets join.
 
-`connections.md` uses shorter names for some of the same signals (`pclk`, `xclk`, `sioc`, `siod`, `d[0]`–`d[7]`, `SPI_CLK`, `SPI_CS_N`, `SPI_MOSI`, `SPI_MISO`, `USB_DM`). Those describe the pin and the HDL name. They are not a rename list.
+## How the connections work (Hierarchical scope)
 
-Net Identifier Scope stays **Hierarchical**. Under that scope a power port is global, and a signal port connects only upward to its own sheet entry. The same text on two sheet symbols becomes one net only where `TOP` joins the two entries with a wire or with one net label on both entries.
+`HierarchyMode=2` in the `.PrjPcb` = Net Identifier Scope **Hierarchical**:
+- A **port** on a child sheet connects only to the matching **sheet entry** on that sheet's symbol on TOP. Two ports with the same name on two sheets are *not* joined until a wire (or harness line) on TOP connects their entries.
+- A **net label** never leaves its sheet. This is why `USB_DP` / `USB_DN` must become ports (below).
+- A **power port** (`+3V3`, `GND`, ...) is global in every mode. Power never goes through TOP.
+- A **harness port** works like a port, but carries a whole bundle. On TOP its sheet entry is joined with a **Signal Harness** line (Place » Harness » Signal Harness). An ordinary wire on a harness entry carries nothing.
+- Inside a harness, signals match **by entry name**, not by position. The entry lists in the `.Harness` files must be identical on both ends.
 
-## Ports that already match
+## Current state
 
-One port on the FPGA sheet and one on the other sheet, same text. `TOP` wires each pair. Power rails are not in this list.
+| Sheet | Harness ports | Plain ports | Notes |
+|---|---|---|---|
+| FPGA | `JTAG_CFG`, `RPi_Link`, `FPGA_FLASH`, `HYPERRAM`, `OV7670_link`, `Thermal_link`, `VGA` | `CFG_0`, `CFG_1`, `CFG_2`, `CLK25` | |
+| Config_prog | `JTAG_CFG`, `QSPI`, `FPGA_FLASH` | `CFG_0`, `CFG_1`, `CFG_2` | 2x3 JTAG header not drawn yet |
+| MCU | `JTAG_CFG`, `QSPI`, `RPi_Link` | none | `USB_DP`, `USB_DN` are net labels: change to ports |
+| Memory | `HYPERRAM` | none | |
+| Cameras | `OV7670_link`, `Thermal_link` | none | |
+| Video | `VGA` | none | |
+| clock | none | `CLK25` | |
+| Power | none | none | `USB_DP`, `USB_DN` are net labels: change to ports |
+| TOP | | | Empty (cleared for the rebuild) |
 
-| Other sheet | Ports |
-|---|---|
-| Memory | `HR_DQ0` … `HR_DQ7`, `HR_RWDS`, `HR_CS_N`, `HR_CK`, `HR_RESET_N` |
-| Config_prog | `CFG_0`, `CFG_1`, `CFG_2`, `PROGRAMN`, `INITN`, `DONE`, `CCLK/MCLK`, `PB15A / CSSPIN`, `PB11B / MOSI`, `PB11A / MISO` |
-| Cameras | `D0` … `D7`, `PCLK`, `xlk`, `SCL`, `SDA`, `cam_vsync`, `href`, `cam_reset`, `pwdn` plus two trailing spaces, `thermal_rst_n`, `thermal_drdy`, `thermal_SDA`, `thermal_SCL`, `thermal_CS_N`, `thermal_SCLK`, `thermal_MISO`, `thermal_MOSI` |
+Checked 2026-12-02 (late) from the `.SchDoc` files: on every child sheet each harness connector has its signal harness line to its port, and every entry has a wire to the right pin or resistor. The FPGA pins behind each entry match connections.md. So the only missing pieces are TOP itself and the two USB ports.
 
-The cameras sheet already has one of each of those ports. The flash signals stay ports: the W25Q32 is on Config_prog and the pins are on the FPGA sheet, so `CCLK/MCLK`, `PB15A / CSSPIN`, `PB11B / MOSI`, and `PB11A / MISO` have to cross.
+UI_Control is removed from the project. All `.Harness` files (FPGA, MCU, Config_prog, Cameras, Memory, Video) are in the `.PrjPcb`; keep them there and in git, or the harness types lose their definitions.
 
-`pwdn` on both sheets is the four letters plus two spaces. Synchronize that entry. Retyping `pwdn` on `TOP` creates a different net.
+## Connections to make on TOP
 
-## Child-sheet edits
+### Signal harnesses (Signal Harness line between the entries)
 
-Do these before creating sheet symbols. Sheet entries copy the port name and the I/O type at synchronize time.
-
-- [ ] Delete the extra `DONE` port on FPGA.SchDoc. Two exist. Keep the one beside pin 56 (about x=370, y=690). Delete the one off the sheet (about x=−384, y=340). A second port of the same name on one sheet makes synchronize try to add two sheet entries with one name.
-- [ ] Set I/O types. Every port is Bidirectional today, so the ERC cannot see two outputs tied together. Set the driver sheet to Output and the receiver sheet to Input. Leave the open-drain and data buses Bidirectional on both sheets.
-
-FPGA Output, other sheet Input:
-
-| Ports | Other sheet |
-|---|---|
-| `HR_CS_N`, `HR_CK`, `HR_RESET_N` | Memory |
-| `CCLK/MCLK`, `PB15A / CSSPIN`, `PB11B / MOSI` | Config_prog |
-| `xlk`, `cam_reset`, `pwdn` (with the two spaces), `thermal_rst_n`, `thermal_CS_N`, `thermal_SCLK`, `thermal_MOSI` | Cameras |
-
-FPGA Input, other sheet Output:
-
-| Ports | Other sheet |
-|---|---|
-| `PB11A / MISO` | Config_prog |
-| `D0` … `D7`, `PCLK`, `cam_vsync`, `href`, `thermal_drdy`, `thermal_MISO` | Cameras |
-
-Bidirectional on both sheets: `HR_DQ0` … `HR_DQ7`, `HR_RWDS`, `SCL`, `SDA`, `thermal_SCL`, `thermal_SDA`, `CFG_0`, `CFG_1`, `CFG_2`, `PROGRAMN`, `INITN`, `DONE`. The strap resistors and the open-drain pins are not a single push-pull driver, so a direction on them only adds ERC noise.
-
-The 33 Ω on the HyperRAM clock stays on the memory sheet. Both ports remain `HR_CK`. `HR_CK_R` is the local net from that resistor to the RAM pin. The part is still placed next to the FPGA on the PCB; the sheet does not set the coordinates.
-
-## Ports to add when the part is drawn
-
-Same new name on both sheets. Then synchronize again. Hand-drawn sheet entries drift off the port text.
-
-| Ports | Sheets | Direction |
+| Harness | Sheets | Signals (entry names) |
 |---|---|---|
-| `USB_DP`, `USB_DN` | Power and Config_prog | Bidirectional both. The Power sheet already has these net labels. A label there does not reach Config_prog. Use `USB_DN`, which is the label on the sheet. |
-| `UART_TX` | FPGA Output, Config_prog Input | FPGA pin to FT231XS RXD |
-| `UART_RX` | FPGA Input, Config_prog Output | FT231XS TXD into the FPGA |
-| `TCK`, `TMS`, `TDI` | FPGA Input, Config_prog Output | FT231XS and the 2x3 header drive these, through the 100 Ω resistors on Config_prog |
-| `TDO` | FPGA Output, Config_prog Input | FPGA pin to FT231XS CTS# and the header |
+| `JTAG_CFG` | FPGA, Config_prog, MCU (three-way) | `TCK`, `TMS`, `TDI`, `TDO`, `PROGRAMN`, `DONE`, `INITN` |
+| `FPGA_FLASH` | FPGA, Config_prog | `FPGA_FLASH_CS_N`, `FPGA_FLASH_CLK`, `FPGA_FLASH_MOSI`, `FPGA_FLASH_MISO` |
+| `QSPI` | MCU, Config_prog | `QSPI_SS_N`, `QSPI_SCLK`, `QSPI_SD0` … `QSPI_SD3` (RP2040 boot flash) |
+| `RPi_Link` | FPGA, MCU | `UART_TX`, `UART_RX`, `UART2_TX`, `UART2_RX`, `RP_SPI_SCK`, `RP_SPI_MOSI`, `RP_SPI_MISO`, `RP_SPI_CS_N` |
+| `HYPERRAM` | FPGA, Memory | `HR_DQ0` … `HR_DQ7`, `HR_RWDS`, `HR_CK`, `HR_CS_N`, `HR_RESET_N` |
+| `OV7670_link` | FPGA, Cameras | `OV7670_D0` … `D7`, `PCLK`, `XCLK`, `VSYNC`, `HREF`, `SCL`, `SDA`, `RESET_N`, `PWDN` (all `OV7670_` prefixed) |
+| `Thermal_link` | FPGA, Cameras | `THERMAL_MOSI`, `MISO`, `SCLK`, `CS_N`, `SCL`, `SDA`, `DRDY`, `RST_N` (all `THERMAL_` prefixed) |
+| `VGA` | FPGA, Video | `VGA_R3` … `VGA_B0`, `VGA_HSYNC`, `VGA_VSYNC` |
 
-Video and UI, once those sheets have circuits: one port name, used on that sheet and on the FPGA sheet, then synchronize and wire. Pin pools are in `connections.md` section 5.
+`JTAG_CFG` is the only three-way harness: one Signal Harness line from FPGA to Config_prog and a branch to MCU (a junction on a harness line works like on a wire).
 
-## Top sheet
+### Plain wires
 
-`TOP.SchDoc` is empty. One sheet symbol per sheet: FPGA, Memory, Config_prog, Power, Cameras. The eight FPGA parts are one symbol. Leave `Thermal44.SchDoc` off `TOP`; it is empty, and the thermal signals are the cameras ports above. Add Video and UI when they have ports.
+| Port | From (Output) | To (Input) | Note |
+|---|---|---|---|
+| `CFG_0`, `CFG_1`, `CFG_2` | Config_prog | FPGA | Straps set on Config_prog (Master SPI = 010) |
+| `CLK25` | clock | FPGA | Oscillator to pin 69 |
+| `USB_DP`, `USB_DN` | Power | MCU | **Make them ports first** on both sheets, Bidirectional |
 
-- [ ] Set the sheet to A3.
-- [ ] **Design » Create Sheet Symbol From Sheet** for each child, after the `DONE` delete and the I/O types.
-- [ ] On the FPGA symbol, put memory entries on the right edge, config entries on the bottom, camera entries on the left. Park the other symbols against those edges.
-- [ ] Wire each pair of entries that share a name. A short wire between facing entries is enough. Slash and spaces are part of the name (`PB15A / CSSPIN`, `CCLK/MCLK`).
-- [ ] Power sheet: no wires until the USB ports exist. `+5V`, `+3V3`, `+2V5`, `+1V1`, `+3V3_DEVICE`, `+3V3_THERMAL_CAM`, and `GND` are power ports and already global. They do not become sheet entries.
-- [ ] When `USB_DP` and `USB_DN` exist, wire them from Power to Config_prog only.
+Never on TOP: power rails (`+5V`, `+3V3`, `+2V5`, `+2V5_AUX`, `+1V1`, `+3V3_DEVICE`, `GND`), and local nets such as `RP_DVDD_1v1`, `FPGA_FLASH_WP_N`, `FPGA_FLASH_HOLD_N`, `VGA_RED`, `PG_+3V3`, `VBUS`, `CC1`, `CC2`.
 
-`D0`–`D7` and `HR_DQ0`–`HR_DQ7` stay individual ports. A bus entry would have to be named `D[7:0]` / `HR_DQ[7:0]`, which is a different port from `D0` and `HR_DQ0`. Parallel wires between adjacent symbols keep the names and stay readable.
+## Steps
 
-These stay off `TOP` as well: `PG_+3V3` and `VBUS` (labels on the power sheet), `+2V5_AUX` (power port on the FPGA sheet, after the bead), `HR_CK_R`, and the flash `/WP` and `/HOLD` pull-ups.
+1. **Child sheets first.**
+   - [ ] MCU and Power: change `USB_DP` / `USB_DN` from net labels to ports (Bidirectional).
+   - [ ] FPGA: delete the empty net label (about x=250, y=1040).
+   - [ ] Optional, for cleaner PCB net names: rename the FPGA `RPi_Link` labels (`PL5D / UART_RX`, `PB9A / MOSI`, …) to the entry names (`UART_RX`, `RP_SPI_MOSI`, …).
+   - [ ] Compile each sheet on its own and clear its warnings.
+2. **Place the symbols** on TOP with **Design » Create Sheet Symbol From Sheet** for all 8 sheets: FPGA, Config_prog, MCU, Memory, Cameras, Video, clock, Power. This creates the sheet entries (harness and plain) from the ports, so names can't be mistyped. Power gets just two entries (the USB lines); that is normal and still needed, because a sheet with no symbol is not part of the hierarchy (`NoMainPathDocument`).
+3. **Arrange** (A3 sheet): FPGA in the middle. Memory right, Video right-below, Cameras left, Config_prog and MCU below, clock and Power top-left. Put each entry on the edge facing its partner.
+4. **Connect**: Signal Harness lines for the 8 harnesses, wires for `CFG_0-2`, `CLK25`, `USB_DP`, `USB_DN`.
+5. **Re-sync after any child change**: **Design » Sheet Symbol Actions » Synchronize Sheet Entries and Ports**. Never edit an entry by hand; hand-typed entries drift off the port names.
+6. **Title block** on every sheet with `=Title`, `=SheetNumber`, `=SheetTotal`.
 
-## Check
+## Pitfalls
 
-- [ ] Compile. Click `HR_CS_N` on the FPGA sheet: the RAM ball on the memory sheet highlights too. The same for `PCLK` (camera header) and `CCLK/MCLK` (flash CLK).
-- [ ] A net that highlights on only one sheet is two nets. The sheet entries are not joined, or a port is sitting just off its wire. The port has to touch the wire; the name alone does not pick up another net on that sheet.
-- [ ] Navigator shows one `HR_CS_N`, with pins from both sheets. Two entries means `TOP` did not join them.
-- [ ] No power wire and no `+3V3` sheet entry on `TOP`.
+- **Harness definitions must match exactly.** A different spelling or a missing entry on one end gives an ERC error, or one sheet's net silently unconnected. The `.Harness` files list each type's entries; compare them if a harness reports a problem.
+- **The port name is not the harness type.** On TOP the sheet entry shows the port name, and two ports join by name. `OV7670_link` (port) vs `OV7670_Link` (old type on the Cameras port) is a stale type: compile refreshes it.
+- **Do child-sheet edits before synchronizing.** If Synchronize runs while a harness is half drawn, it creates an incomplete entry; delete it and synchronize again.
+- **Net names through harnesses** default to `HARNESS.ENTRY` (e.g. `JTAG_CFG.TCK`) unless a net label names the wire next to the entry. Most sheets have those labels; MCU and Config_prog JTAG/QSPI wires do not yet.
+- **Port I/O types** stay useful on plain ports (`CFG_*` Output on Config_prog, Input on FPGA). Harness ports have no per-signal direction, so ERC can't warn about two outputs on one harness signal (e.g. `PROGRAMN`: button and RP2040 both drive it, on purpose).
+
+## Check after compile
+
+- [ ] Navigator: click `TCK`. It lists FPGA pin 63, the 4.7 k pull-down (Config_prog) and the RP2040-side 100 Ω (MCU). Repeat for `FPGA_FLASH_CLK` (FPGA pin 54 → 33 Ω/1 k → flash SCK), `HR_CK`, `OV7670_PCLK`, `VGA_R3`, `QSPI_SS_N`, `USB_DP` (USB-C A6/B6 → 27 Ω → RP2040 pin 47).
+- [ ] A net that shows pins from one sheet only is two nets: an entry is not joined on TOP, or a wire misses its harness entry.
+- [ ] No `NoMainPathDocument` in `FPGA_Project.PrjPcbStructure`.
+- [ ] No power wire and no power sheet entry on TOP.
+- [ ] ERC: no "unconnected harness entry" or "harness type conflict" messages.

@@ -144,7 +144,7 @@ Configuration (FPGA-TN-02038; pins in connections.md section 2):
 - MCLK: 22-33 Ω series resistor near the FPGA, 1 k pull-up (TN-02038 table 6.2: 510 Ω-1 kΩ). CSSPIN: 4.7-10 k pull-up near the flash.
 - PROGRAMN and INITN: 4.7 k pull-ups. The reset button pulls PROGRAMN low (reconfigures). DONE: pull-up and LED.
 - No supervisor: the internal power-on reset waits for VCC ≥ 0.9 V, VCCAUX ≥ 2.0 V and VCCIO8 ≥ 0.95 V.
-- Programming: openFPGALoader over JTAG, through the on-board FT231XS (section 7) or an external adapter on the 2x3 JTAG header. It can load the FPGA directly (lost at power-off) or write the flash through the FPGA, so no SPI programming lines are needed.
+- Programming: openFPGALoader over JTAG, through the on-board RP2040 (section 7) or an external adapter on the 2x3 JTAG header. It can load the FPGA directly (lost at power-off) or write the flash through the FPGA, so no SPI programming lines are needed.
 - If Diamond Programmer is used, check the W25Q32JV is in its SPI flash list (Help > SPI Flash Support). openFPGALoader supports it.
 
 ## 2b. External memory: HyperRAM
@@ -233,7 +233,7 @@ The current 320x240 design needs about 7 MB/s (2.3 MB/s write at 30 fps, 4.6 MB/
 
 - [ ] Install the YosysHQ OSS CAD Suite (yosys, nextpnr-ecp5, ecppack, openFPGALoader, Icarus, Verilator)
 - [ ] Build script: `yosys synth_ecp5 -top top_fusion`, `nextpnr-ecp5 --25k --package TQFP144 --speed 6 --lpf ...`, `ecppack --compress --spimode dual-spi`
-- [ ] `cam_xclk`: generate an EHXPLLL module with `ecppll` (100 MHz in, 25 MHz out). Keep the module name and ports (`clk_in1`, `clk_out1`) so `top_fusion.v` doesn't change.
+- [ ] `cam_xclk`: generate an EHXPLLL module with `ecppll` (25 MHz oscillator in; 100 MHz system and 25 MHz XCLK out, if the 25 MHz oscillator is chosen). Keep the module name and ports (`clk_in1`, `clk_out1`) so `top_fusion.v` doesn't change.
 - [ ] LPF pin file from connections.md (pins, `IO_TYPE=LVCMOS33`, `FREQUENCY` for `clk` and `pclk`)
 - [ ] Remove `uart_dump` or make it read from `thermal_frame_ram`
 - [ ] Split `thermal_frame_ram` into two 4,960-deep arrays
@@ -253,11 +253,10 @@ Pin plan in connections.md section 5. All banks at 3.3 V.
 | OV7670 | xclk, pclk, vsync, href, d[7:0], sioc, siod, reset, pwdn | 16 | Banks 0 and 1. `pclk` on pin 128 (PCLKT0_0). SCCB pull-ups. |
 | HyperRAM | ck, cs#, rwds, reset#, dq[7:0] | 12 | Bank 2, DQS group RDQ20 (RWDS on the DQS pin 95) |
 | VGA | hsync, vsync, R/G/B[3:0] | 14 | Bank 6. Resistor DAC like the Basys3 |
-| UART | tx, rx | 2 | Bank 7. To the on-board FT231XS USB-UART (section 7) |
-| Buttons | 5 | 5 | Bank 7 |
-| LEDs | 4-6 | 5 | Bank 7 (DONE LED is on the config pin) |
-| Pmod | 8 | 8 | Bank 3 |
-| Total | | ~71 of 98 | Spare: rest of bank 3, bank 2 (103-108), bank 8 dual-purpose pins |
+| UART | tx, rx | 2 | Bank 7. To the on-board RP2040, first COM port (section 7) |
+| RP2040 link | UART2 tx/rx, SPI (4) | 6 | Bank 8 dual-purpose pins. Second COM port and RP2040 SPI link |
+| Buttons, LEDs, Pmod | - | 0 | Removed with UI_Control (2026-12-02). Free bank 7/3 pins can take 1-2 LEDs and a button later |
+| Total | | 59 of 98 (+3 config flash pins) | Spare: 36 (bank 7: 10, bank 3: 14, bank 2: 6, bank 8: 3, bank 1: 2, bank 6: 1); connections.md section 5 |
 
 The flash uses bank 8's configuration pins (not counted). CCLK, PROGRAMN, INITN, DONE, CFG0-2 and JTAG are dedicated pins, not I/O.
 
@@ -280,7 +279,8 @@ The flash uses bank 8's configuration pins (not counted). CCLK, PROGRAMN, INITN,
 | OV7670 PCLK | 25 MHz (input) | From the camera, asynchronous, pin 128 (PCLKT0_0) |
 | VGA pixel | 25 MHz (40 / 65 / 74.25 MHz for larger displays) | System clock or PLL |
 | MI48 SPI | 8.33 MHz | From the system clock |
-| UART | 3 Mbaud (FT231X maximum, section 8) | 100 MHz / 33.33, fractional baud generator |
+| UART | 3 Mbaud (section 8) | 100 MHz / 33.33, fractional baud generator |
+| RP2040 | 12 MHz crystal (ABM8-272-T3) | Own clock, not shared with the FPGA |
 
 Single-ended clocks must enter on a PCLKT pin or a PLL input (GPLLxT_IN); PCLKC pins are only for differential pairs (TN-02038 item 6.4).
 
@@ -300,13 +300,13 @@ Power:
 - Running current: use Diamond's Power Calculator. Estimate below.
 
 Power supply (USB-C decided 2026-11-26, rails updated 2026-11-30):
-- Input: USB-C (USB 2.0 receptacle with D+/D-, for the FT231XS), no PD. 5.1 k from CC1 and from CC2 to GND (one resistor each). Default USB current (500 mA from a USB 2 port) is enough.
-- Estimated load: 1.1 V up to ~300 mA, 2.5 V under 50 mA, 3.3 V about 350 mA plus the 2.5 V LDO (Thermal-44 current still unknown, 100 mA assumed), FT231XS ~8 mA from 5 V. About 0.3 A from 5 V.
-- USB rule: a device may draw only 100 mA until the host configures it, and the board draws ~300 mA from the start. Hosts don't enforce this in practice, but set the FT231XS power descriptor to 500 mA (FT_PROG, "Max Bus Power") so the host budgets for it.
+- Input: USB-C (USB 2.0 receptacle with D+/D-, for the RP2040), no PD. 5.1 k from CC1 and from CC2 to GND (one resistor each). Default USB current (500 mA from a USB 2 port) is enough.
+- Estimated load: 1.1 V up to ~300 mA, 2.5 V under 50 mA, 3.3 V about 350 mA plus the 2.5 V LDO (Thermal-44 current still unknown, 100 mA assumed), RP2040 ~25 mA from 3.3 V. About 0.3 A from 5 V.
+- USB rule: a device may draw only 100 mA until the host configures it, and the board draws ~300 mA from the start. Hosts don't enforce this in practice, but set the RP2040 firmware's USB power descriptor to 500 mA (`usb_descriptors.c`) so the host budgets for it.
 - Two TI TLV62569PDDCR bucks (SOT-23-6, 2 A, 1.5 MHz) from 5 V, plus one LDO:
   - U2, **3.3 V, starts first**: R1/R2 = 453 k / 100 k, EN to 5 V through 10 k. PG = net `PG_+3V3`.
-  - U1, **1.1 V**: R1/R2 = 82 k / 100 k (1.092 V). EN on `PG_+3V3`, so 1.1 V starts after 3.3 V is above 95 %.
-  - `PG_+3V3` needs 100 k to 5 V and 220 k to GND (open-drain PG; keeps the pin under its 5.5 V limit).
+  - U1, **1.1 V**: R1/R2 = 84.5 k / 100 k (1.107 V). EN on `PG_+3V3`, so 1.1 V starts after 3.3 V is above 95 %.
+  - `PG_+3V3`: 100 k pull-up to +3V3 (open-drain PG). No divider needed, details in connections.md section 0.
   - U3, **2.5 V**: TLV75525PDBVR LDO (SOT-23-5, 500 mA, fixed) from +3V3, EN tied to IN, 1 µF in and out (check the datasheet). It starts with the 3.3 V rail.
   - Bucks: 2.2 µH shielded inductor (Isat at least 1.5 A), 10 µF in, 10 µF out, 6.8 pF across R1. Soft start about 0.9 ms.
   - V_OUT = 0.6 V x (1 + R1/R2). FB tolerance is ±2 %, so with 1 % resistors 1.1 V lands at about 1.06-1.13 V, inside the limits. Measure at bring-up.
@@ -314,13 +314,13 @@ Power supply (USB-C decided 2026-11-26, rails updated 2026-11-30):
 - Camera headers on a separate +3V3 branch through a ferrite bead + 10 µF.
 - Regulators on the opposite board edge from the Thermal-44.
 - Bring-up: 0 Ω jumpers between each regulator and its rail. FB must be taken on the regulator side, or an open jumper lets the output run up to 5 V.
-- Series resistors (100 Ω) between the FT231XS and the JTAG nets, and on the external JTAG header lines: they stop two drivers fighting if an external adapter is plugged in, and limit back-powering through the I/O diodes from an adapter on an unpowered board.
+- Series resistors (100 Ω) between the RP2040 and the JTAG nets, and on the external JTAG header lines: they stop two drivers fighting if an external adapter is plugged in, and limit back-powering through the I/O diodes from an adapter on an unpowered board.
 
 Configuration: Master SPI from the W25Q32JVSNIM, CFG straps, PROGRAMN button, INITN and DONE pull-ups, DONE LED, JTAG pull-ups. Details in 2a and connections.md section 2.
 
 Connectors:
-- USB-C: power, programming (FT231XS bit-banged JTAG) and UART on one cable.
-- JTAG: 2x3 2.54 mm header (3V3 sense, GND, TCK, TDI, TDO, TMS) for an external adapter: faster flash writes, Diamond Programmer, or a fallback if the FT231XS doesn't work.
+- USB-C: power, programming (RP2040 DirtyJTAG) and two UARTs on one cable.
+- JTAG: 2x3 2.54 mm header (3V3 sense, GND, TCK, TDI, TDO, TMS) for an external adapter: Diamond Programmer/Reveal, or a fallback if the RP2040 isn't working yet.
 - Cameras: Thermal-44 and OV7670 headers. Short OV7670 data/pclk traces of similar length.
 
 ### Layout and design notes
@@ -328,7 +328,7 @@ Connectors:
 1. Mount the cameras rigidly on the PCB, side by side, close together, facing the same way. Keyed headers and mounting holes. Keeps the fusion alignment the same between boards.
 2. Keep the Thermal-44 away from heat sources: far edge from the regulators and FPGA, cut back the ground copper around it.
 3. Store the alignment settings in a 24C02 I2C EEPROM (about €0.10) on the MI48 bus at 0x50 (check the MI48 address doesn't clash).
-4. FT231XS near the USB-C connector. D+/D- as a short pair through the ESD part and the 27 Ω resistors. USB full speed (12 Mbit/s) needs no impedance-controlled routing. Section 7.
+4. RP2040 near the USB-C connector. D+/D- as a short pair through the ESD part to the 27 Ω resistors at the RP2040. USB full speed (12 Mbit/s) needs no impedance-controlled routing. Crystal and boot flash right next to the RP2040 (short QSPI and XIN/XOUT traces, nothing routed under the crystal). Section 7.
 5. Oscillator: 25 MHz + PLL might be cheaper and quieter than 100 MHz. Either goes to pin 69.
 6. Trim the UI: no 7-segment, no 16 switches. 5 buttons, 4-6 LEDs, DONE LED, power-good LED. Spare GPIOs on a Pmod-style header.
 7. HyperRAM:
@@ -357,20 +357,21 @@ Connectors:
 |---|---|---|
 | LFE5U-25F-6TG144C | 1 | Mouser, about $18-24 |
 | W956A8MBYA5I HyperRAM | 1 | check DigiKey stock |
-| W25Q32JVSNIM flash | 1 | under €1 |
+| W25Q32JVSNIM flash | 2 | FPGA config + RP2040 boot. €1.78, End of Life at Mouser (1,736 in stock 2026-12-02). One-off board: buy 3 (one spare) |
 | 100 MHz (or 25 MHz) 3.3 V oscillator | 1 | to pin 69 |
 | TLV62569PDDCR buck | 2 | 3.3 V and 1.1 V |
 | TLV75525PDBVR LDO | 1 | 2.5 V VCCAUX |
 | 2.2 µH shielded inductor | 2 | |
 | Ferrite beads 0603 | 2 | 120 Ω for VCCAUX, ~600 Ω for the camera supply |
 | USB-C receptacle, USB 2.0 (16-pin, with D+/D-) | 1 | e.g. GCT USB4105-GF-A, + 2x 5.1 k |
-| FT231XS-R USB-UART (SSOP-20) | 1 | Mouser (DigiKey restock March 2027), about $2.3 |
-| USBLC6-2SC6 ESD protection (SOT-23-6) | 1 | on D+/D- |
-| 27 Ω, 47 pF | 2 each | USB D+/D- filter (FTDI reference circuit) |
-| TX/RX activity LEDs + 1 k | 2 | on FT231XS CBUS1/CBUS2 |
-| Ferrite bead (0603), 100 nF, 4.7 µF | 1, 3, 1 | FT231XS VCC from VBUS, 3V3OUT and VCCIO decoupling |
-| 100 Ω (0603) | 7 | JTAG series: 4 on the FT231XS side, 3 on the 2x3 header |
-| PTC fuse, 5 V TVS, 22-47 µF electrolytic | 1 each | input protection |
+| RP2040 (Raspberry Pi SC0914(7), Mouser 358-SC09147) | 1 | USB programmer + UARTs, €0.71 |
+| 12 MHz crystal ABRACON ABM8-272-T3 | 1 | for the RP2040, €0.61 |
+| USBLC6-4SC6 ESD protection (SOT-23-6) | 1 | on D+/D-, CC1/CC2 |
+| 27 Ω | 2 | USB D+/D- at the RP2040 |
+| RP2040 support | ~15 | 100 nF x 9, 1 µF x 2, 15 pF C0G x 2, 1 k (XOUT), 10 k QSPI_SS (DNF), BOOTSEL button + 1 k, status LED + 1 k |
+| RP2040 extras | ~9 | 1 k to PROGRAMN (fit after firmware check); ADC: 1 k x 2, 10 k x 2, 100 nF x 3 |
+| 100 Ω (0603) | 7 | JTAG series: 4 on the RP2040 side, 3 on the 2x3 header |
+| PTC fuse MF-MSMF050-2, TVS SMF5.0A | 1 each | input protection. Bulk: 10 µF ceramic now; 47 µF electrolytic if the BOM allows |
 | 2x3 2.54 mm JTAG header | 1 | external adapter, optional |
 | Reset button | 1 | to PROGRAMN |
 | 24C02 EEPROM | 1 | alignment settings |
@@ -378,7 +379,7 @@ Connectors:
 | Pmod-style header | 1 | spare GPIO |
 | Buttons, LEDs, decoupling, pull-ups, series resistors, test points | ~60 | 0603 |
 
-Parts from DigiKey except the FPGA and the FT231XS (Mouser). No Analog Devices / Maxim / Linear parts.
+Parts from Mouser (since 2026-12-02). No Analog Devices / Maxim / Linear parts.
 
 ## 6. Open questions
 
@@ -389,7 +390,8 @@ Parts from DigiKey except the FPGA and the FT231XS (Mouser). No Analog Devices /
 - [x] Input power: USB-C, no PD, two TLV62569PDDCR + TLV75525PDBVR
 - [x] Assembly: by hand, 0603 passives, HyperRAM flux-only
 - [x] Alignment settings in a 24C02 EEPROM
-- [x] Programming and UART: on-board FT231XS on the USB-C data lines (2026-11-30)
+- [x] Programming and UART: on-board RP2040 with pico-dirtyJtag on the USB-C data lines (2026-12-02, replaces the FT231XS chosen 2026-11-30)
+- [ ] RP2040 firmware: read the RST pin's idle level before fitting the PROGRAMN resistor
 - [ ] LFE5U-25F: buy from Mouser, or LFE5U-12F from DigiKey (then HyperRAM from day one)
 - [ ] LFE5U-12F pinout identical to the 25F in TQFP-144
 - [ ] TQFP-144 exposed pad? (Lattice package drawing)
@@ -398,40 +400,59 @@ Parts from DigiKey except the FPGA and the FT231XS (Mouser). No Analog Devices /
 - [ ] Thermal-44 supply current and voltage
 - [ ] 1.1 V current from Diamond's Power Calculator
 - [ ] 25 MHz + PLL or 100 MHz oscillator
-- [ ] External JTAG adapter: only if the FT231XS is too slow for flash writes (section 7)
+- [ ] External JTAG adapter: only for Diamond Programmer/Reveal, or as a fallback during RP2040 bring-up (section 7)
 - [ ] Keep VGA or change to another display (changes pins and memory use)
 
-## 7. Programming and UART: on-board FT231XS (decided 2026-11-30)
+## 7. Programming and UART: on-board RP2040 with pico-dirtyJtag (decided 2026-12-02)
 
-One FTDI FT231XS-R (SSOP-20) on the USB-C data lines does both, the same way the open-source ULX3S ECP5 board does:
-- **UART**: TXD/RXD to the FPGA, up to 3 Mbaud.
-- **JTAG**: the FT231X's modem lines (DSR, DCD, RI, CTS) are switched to bit-bang mode by openFPGALoader and drive TCK, TMS, TDI and read TDO. openFPGALoader has this built in as cable `ft231X`; the `ulx3s` board preset uses exactly this pin mapping (`openFPGALoader -b ulx3s file.bit`, `-f` to write the flash).
+Replaces the FT231XS-R (chosen 2026-11-30). On 2026-12-02 Mouser Europe had **no FT231XS-R in stock** (79,442 on order only; backorder not possible for this project), and the other FTDI parts that can do JTAG (FT231XQ, FT232RNL, FT232HL) were on order only too. The "~29,700 in stock" noted on 2026-11-30 was wrong or gone.
 
-Programming and UART can't run at the same time (the PC releases the port between them). An SRAM load takes a few seconds; flash writes are slower than with an MPSSE adapter.
+One Raspberry Pi RP2040 on the USB-C data lines, running [pico-dirtyJtag](https://github.com/phdussud/pico-dirtyJtag) (MIT, a port of [DirtyJTAG](https://github.com/dirtyjtag/DirtyJTAG)):
+- **JTAG**: produced by the RP2040's PIO state machines. openFPGALoader has DirtyJTAG built in (`-c dirtyJtag`, since v0.1). The firmware README shows `openFPGALoader --cable dirtyJtag --detect` finding an ECP5 at 6 MHz.
+- **UART**: one or two USB-UART bridges (COM ports) in the same USB device. **JTAG and UART work at the same time**; no closing the terminal to program.
+- Pins and circuit: connections.md section 3a.
 
-Why this chip:
-- Only hand-solderable USB bridge that gives JTAG and UART in one part with a proven ECP5 setup.
-- FT2232HL (true dual channel, LQFP-64) is out of stock at DigiKey and Mouser until 2027, needs a 12 MHz crystal and high-speed USB routing (90 Ω differential).
-- FT231X is full-speed USB: internal oscillator, no crystal, no impedance-controlled routing.
-- Saves the external programmer (€15-30).
+Tool support (checked 2026-12-02 in the projects' docs):
 
-Sourcing (2026-11-30): DigiKey 0 in stock (2,000 expected 16 March 2027); **Mouser ~29,700 in stock, about $2.33**. Order with the FPGA. FT230XS (SSOP-16) is the UART-only fallback (no DSR/DCD/RI, so no JTAG).
+| Task | Command / tool | Status |
+|---|---|---|
+| Detect | `openFPGALoader -c dirtyJtag --detect` | Shown on ECP5 in the pico-dirtyJtag README |
+| Load the FPGA directly (lost at power-off) | `openFPGALoader -c dirtyJtag -m top.bit` | openFPGALoader Lattice notes: ECP5 SRAM, any supported cable |
+| Write the config flash | `openFPGALoader -c dirtyJtag -f top.bit` | Same page: ECP5 SPI flash through the FPGA over JTAG, no SPI wires needed |
+| Boundary scan (test solder joints, drive/read pins without a bitstream) | UrJTAG `cable dirtyjtag` + Lattice BSDL for LFE5U-25F TQFP-144 | UrJTAG detects ECP5 in the README |
+| In-FPGA logic analyser | LiteScope (LiteX) or own capture module, read over the second COM port | Works over any UART |
+| Lattice Diamond Programmer / Reveal | | **Not supported** (Lattice cables only). Use an FT2232H adapter on the 2x3 header if ever needed |
+| OpenOCD (GDB on a soft CPU) | | DirtyJTAG only in an external OpenOCD fork |
 
-Circuit (FTDI DS_FT231X, bus-powered configuration; pins in connections.md section 3a):
-- VCC from VBUS (5 V) through a ferrite bead, 100 nF + 4.7 µF. 3V3OUT: 100 nF only.
-- VCCIO from the board +3V3, so the FT231X can't drive the FPGA pins before the board rail is up.
-- D+/D-: 27 Ω series + 47 pF to GND each (FTDI reference), USBLC6-2SC6 ESD part at the connector.
-- RESET# tied to VCCIO.
-- CBUS1/CBUS2: TX/RX activity LEDs (default configuration).
-- 100 Ω series resistors from the FT231X to TCK, TMS, TDI (and TDO back), so an external adapter on the JTAG header can't fight it.
-- In UART mode the modem lines are inputs with ~75 k pull-ups: TCK stays low through the 4.7 k pull-down and TMS high, so the FPGA's JTAG port stays idle.
+Why the RP2040 (compared with the FT231XS):
+- In stock: RP2040 32,522 at Mouser, €0.71. Crystal ABM8-272-T3 6,706 in stock, €0.61.
+- JTAG and two UARTs at once instead of one or the other.
+- Faster JTAG (PIO instead of USB bit-banging) and no Windows driver conflict: WinUSB goes on the JTAG interface only, the COM ports keep the normal driver.
+- Firmware is open and changeable (see "What the RP2040 adds" below).
+- Firmware loads over the same USB (BOOTSEL + drag-and-drop `.uf2`), no extra programmer.
 
-Setup on the PC:
-- FT_PROG: set Max Bus Power to 500 mA; optionally a product string ("Thermal camera").
-- Windows: set the COM port's latency timer from 16 ms to 1 ms (Device Manager > Port Settings > Advanced). Otherwise every short command/reply waits up to 16 ms.
-- openFPGALoader on Windows needs the libusb (WinUSB) driver for bit-bang mode, while the UART uses FTDI's VCP driver. Check how openFPGALoader's docs handle switching between the two before bring-up.
+Costs:
+- QFN-56, 0.4 mm pitch, with a ground pad: hot air and flux, like the HyperRAM. Check for bridges with a loupe and drag them off with wick.
+- More parts than the FT231X: 12 MHz crystal, its own boot flash, regulator capacitors, BOOTSEL button.
+- Firmware build environment (Pico SDK) for the one-time pin configuration.
 
-External adapter (optional): the 2x3 JTAG header takes any FT2232H/FT232H adapter for faster flash writes or Lattice Diamond Programmer.
+Rejected alternatives (2026-12-02):
+- FT260, FT240X, FT220X/FT221X, FT201X (in stock): no openFPGALoader JTAG support; FT260 UART runs over HID (~64 kB/s, no COM port).
+- STM32F103 + DirtyJTAG: proven with ECP5, but JTAG only (no UART), needs an 8 MHz crystal and a USB-serial or ST-Link for the first flash, €7.9. A second USB-UART chip would need a USB switch or hub.
+- STM32F042: TSSOP-20, crystal-less, USB DFU in ROM, but no ready firmware for openFPGALoader JTAG + UART.
+- MCP2221A: UART only, 460.8 kbaud max.
+- Raspberry Pi Pico module (SC0915, €3.55): same firmware, no fine-pitch soldering, but 51 x 21 mm and its own micro-USB. Fallback if the QFN soldering fails.
+
+### What the RP2040 adds
+
+Possible because the firmware is open source and the RP2040 is a full microcontroller. None of these is needed for the first bring-up; the board only has to have the wires (connections.md section 3a).
+1. **Second UART** as a separate debug channel: control/frame data on one COM port, logic-analyser readout or a text console on the other.
+2. **Reset and status from the PC**: PROGRAMN (restart FPGA configuration), DONE and INITN (configured / CRC error) on RP2040 GPIOs.
+3. **Rail monitor** on the RP2040 ADC: +1V1, +2V5, +5V, plus the RP2040's internal temperature sensor. The Basys3 had this through the Artix-7 XADC; the ECP5 has no ADC.
+4. **SPI link RP2040 ↔ FPGA** (4 wires): the RP2040 can become a co-processor. Example: the UART command parser from section 8 runs on the RP2040 in C, and the FPGA only needs an SPI-slave register file. Changing a command then means rebuilding firmware (seconds), not the FPGA (minutes).
+5. **Settings storage**: the RP2040's boot flash has megabytes free. Alignment settings could live there and be written to the FPGA over SPI at boot, instead of in the 24C02 EEPROM.
+6. **Other USB classes later**: e.g. the RP2040 could appear as a USB webcam (UVC). Full-speed USB (~1 MB/s) is enough for the 80x62 thermal image at full frame rate and 320x240 8-bit at about 10 fps.
+7. **RP2040 debugging**: SWD pads allow stepping through the RP2040 firmware with a second probe (e.g. a Pico running debugprobe).
 
 ## 8. UART control (future)
 
@@ -439,8 +460,8 @@ Replaces the Basys3 switches and 7-segment display with commands from a PC.
 
 - FPGA side: UART RX/TX (8N1), a small command parser and a register file. The registers drive what `sw[15:0]` drives today (view mode, palette, alignment offsets, thresholds). Binary packets with a header, address, data and checksum are simpler and more robust than ASCII.
 - Same 100 MHz clock domain, so no clock crossing. A few hundred LUTs.
-- Speed: 3 Mbaud (FT231X maximum) ≈ 300 kB/s. 100 MHz / 3 Mbaud = 33.33 clocks per bit: use a fractional (accumulator) baud generator, or 2 Mbaud (exactly 50 clocks) if that's simpler. Thermal frame (9.9 kB) ~30 fps, 320x240 8-bit frame (76.8 kB) ~4 fps, 640x480 RGB565 frame (614 kB) ~2 s.
+- Speed: 3 Mbaud ≈ 300 kB/s (the RP2040 UART can go higher; USB full speed limits the total to roughly 1 MB/s). 100 MHz / 3 Mbaud = 33.33 clocks per bit: use a fractional (accumulator) baud generator, or 2 Mbaud (exactly 50 clocks) if that's simpler. Thermal frame (9.9 kB) ~30 fps, 320x240 8-bit frame (76.8 kB) ~4 fps, 640x480 RGB565 frame (614 kB) ~2 s.
 - Frame dumps from HyperRAM go through the memory arbiter as a low-priority reader (~0.3 MB/s, negligible).
 - Settings that must survive power-off go to the 24C02 EEPROM.
 - PC side: Python with pyserial, later a small GUI.
-- Hardware: on-board FT231XS on the USB-C connector (section 7), so one cable gives power, programming and control.
+- Hardware: on-board RP2040 on the USB-C connector (section 7), so one cable gives power, programming and control. Option: run the parser on the RP2040 instead and talk to the FPGA over the SPI link (section 7, "What the RP2040 adds").
