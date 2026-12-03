@@ -46,12 +46,12 @@ Details in connections.md sections 2 and 3.
 - [x] FT231XS-R gone
 - [x] RP2040 U3 (`SC0914_13_`, footprint `SC091413`) on MCU.SchDoc. [ ] Check the footprint's centre pad is the datasheet's 3.2 mm pad, not a generic large one.
 - [x] RP2040 support: supplies and decoupling (C50-C62), VREG_VOUT → DVDD (`RP_DVDD_1v1`), TESTEN to GND, Y2 with R28 1 k and C49/C53 15 pF, boot flash IC4 on QSPI, BOOTSEL S2 through R17 1 k, R29 10 k (mark DNP). [ ] RUN test pad, SWD pads not drawn.
-- [x] RP2040 USB: R35/R36 27 Ω at the chip. **The `USB_DP`/`USB_DN` net labels do not reach the Power sheet** (see "Before layout" below).
+- [x] RP2040 USB: R35/R36 27 Ω at the chip; `USB_DP`/`USB_DN` reach the Power sheet through harness `USB_Data` (2026-12-03).
 - [x] RP2040 to FPGA: GPIO16-19 through R39/R40/R37/R38 100 Ω; UARTs and SPI in harness `RPi_Link`; GPIO20 → PROGRAMN through R41 1 k (mark **DNP**); GPIO22/23 ← DONE/INITN
 - [ ] RP2040 extras: status LED on GPIO25; ADC on GPIO26-28 (+1V1 via 1 k, +2V5 via 1 k, +5V via 10 k/10 k, 100 nF each); test pads on GPIO29 and the spare GPIOs (0-3, 6, 7, 14, 15, 21, 24)
 - [ ] 2x3 JTAG header (3V3 sense, GND, TCK, TDI, TDO, TMS) with 100 Ω series resistors. Not drawn. It is the only way to program the FPGA if the hand-soldered RP2040 (0.4 mm QFN) does not come up.
 - [ ] Flash part is now **AT25SF321B-SSHB-T** (IC4 RP2040 boot, IC5 FPGA config), not the W25Q32JV. RP2040 firmware: build with `PICO_DEFAULT_BOOT_STAGE2=boot2_generic_03h` (works with any flash, slower) or `boot2_at25sf128a`. The default `boot2_w25q080` sets the quad-enable bit the Winbond way and may leave an Adesto/Renesas part unable to boot. The ECP5 dual-SPI read (3Bh) is supported by the AT25SF321B.
-- Optional: put the CFG straps on the FPGA sheet (GND power ports on 58/62, pull-up on 59). Removes the `CFG_0/1/2` ports from both sheets and from TOP; today CFG_0 and CFG_2 are ports sitting on a GND wire.
+- [x] CFG straps cross sheets in harness `CFG` (FPGA ↔ Config_prog, 2026-12-03). CFG_0/CFG_2 are tied straight to GND, so those nets are named `GND`; a "multiple names" warning there is expected.
 
 ## 3. Memory sheet
 
@@ -71,7 +71,7 @@ Details in connections.md section 0.
 - [x] `+3V3` output is a power port
 - [x] USB-C receptacle USB4110-GF-A, 5.1 k on CC1 and CC2, A6+B6 `USB_DP`, A7+B7 `USB_DN`
 - [x] D2 USBLC6-4SC6 at J1 on D+, D-, CC1, CC2, pin 5 on VBUS; No ERC on SBU1/SBU2
-- [ ] `USB_DP` / `USB_DN`: net labels on both Power and MCU, so under Hierarchical scope the RP2040 USB is **not connected**. Make them ports (or a 2-entry `USB` harness) on Power and MCU, then join them on TOP
+- [x] `USB_DP` / `USB_DN`: harness `USB_Data` on Power and MCU, joined on TOP (2026-12-03)
 - [x] Input protection: `VBUS` (connector) and `+5V` (after F1) split; F1 MF-MSMF050-2, TVS after the fuse, C46 10 µF
 - [x] TVS D3 annotated, Comment SMF5.0A. Still check the K/A pad mapping on the SOD-123FL footprint in the PCB
 - [ ] Note: C46 10 µF ceramic for now; change to 47 µF electrolytic if the BOM allows (connections.md "USB-C input")
@@ -91,10 +91,14 @@ Pin pools in connections.md section 5.
 - [x] Cameras: one 2x20 header P1 (61203921621) for both modules, pull-ups R11-R14, R15 33 Ω on PCLK (at the header), R16 33 Ω on XCLK (near the FPGA), harnesses `OV7670_link` and `Thermal_link`. No 24C02 EEPROM drawn (dropped?).
 - [ ] P1 has only 2 GND pins (2, 23) for 8 data lines + PCLK + XCLK; pins 19, 20, 22, 24-40 (even) are open. If the module cable/adapter allows, tie the spare pins to GND, spread between the signal groups: the return current of the lines switching together then has short paths and the module ground bounces less
 - [ ] Harness type spelled `OV7670_Link` on the ports and `OV7670_link` on the connectors: make it the same and check the compile has no harness-type warning
-- [x] Video: VGA resistor DAC and HD-15 connector (bank 6, harness `VGA`), drawn and checked 2026-12-02. Still open: choose the real 1 nF 250 V part (0805 or larger); confirm HD15-SN-24 is the female version and pin 1 on the footprint.
+- [x] Video: VGA resistor DAC and HD-15 connector (bank 6, harness `VGA`), drawn and checked 2026-12-02. C64 chosen 2026-12-03: 1 nF 50 V C0G 0603 (250 V not needed, see connections.md "Shield RC"). Still open: confirm HD15-SN-24 is the female version and pin 1 on the footprint.
 - UI_Control removed 2026-12-02 (no buttons, LEDs or Pmod). Consider 1-2 LEDs and a button on free bank 7 pins for bring-up (connections.md section 5, "Removed").
 - Note: optional 0 Ω / 33–47 Ω footprints on the OV7670 data, `href` and `cam_vsync` lines (connections.md, note under the OV7670 table). Not decided.
-- [ ] TOP sheet: cleared for a rebuild with signal harnesses (2026-12-02). Follow [HIERARCHY.md](HIERARCHY.md): 8 sheet symbols, 8 harnesses, wires for `CFG_0-2`, `CLK25`, `USB_DP`, `USB_DN`
+- [x] TOP sheet rebuilt with signal harnesses (2026-12-03): 8 sheet symbols, 10 harnesses (11 Signal Harness lines), `CLK25` wire. Details and open checks in [HIERARCHY.md](HIERARCHY.md)
+- [x] Compile (2026-12-03, no errors): JTAG three-way joint confirmed. TCK = U1-63 + R26 4.7 k (Config_prog) + R37 100 Ω (MCU); TMS 64 = R30 + R38, TDI 61 = R31 + R39, PROGRAMN 57 = R33 + R41 + S1
+- [ ] Project Options » Options: tick **Power Port Names Take Priority** (now off, so the whole GND net is named `CFG_0`); optional: untick Allow Sheet Entries to Name Nets (removes ~70 "multiple names" warnings)
+- [ ] Snap off-grid objects: net label `QSPI_SD0` (Config_prog), port `RPi_Link` (MCU)
+- [ ] Footprints for the generic R/C/L/LED/switch parts (all "cannot be found"); Passives.PcbLib has only CAPC1608X09M and CAPC2012X14M
 
 ## Found in the sheet review (2026-12-02)
 
@@ -111,9 +115,9 @@ Read from the `.SchDoc` files.
 
 Review 2026-12-02 (late), read from the `.SchDoc` files. Blockers first.
 
-- [ ] **TOP.SchDoc is empty** (title block only, no sheet symbols). With Net Identifier Scope = Hierarchical (`HierarchyMode=2` in the `.PrjPcb`) every harness port and every plain port (`CLK25`, `CFG_*`) only connects through a sheet entry on TOP. Imported as it is, every FPGA signal pin would be a one-pin net with no ratsnest. Build TOP per [HIERARCHY.md](HIERARCHY.md)
-- [ ] `USB_DP` / `USB_DN` between Power and MCU (section 4)
-- [ ] Annotate: Video.SchDoc is still `R?`, `C?`, `J?`
+- [x] TOP.SchDoc built (2026-12-03): every harness and `CLK25` joined; see [HIERARCHY.md](HIERARCHY.md). Compiled 2026-12-03, JTAG joint confirmed
+- [x] `USB_DP` / `USB_DN` between Power and MCU (harness `USB_Data`)
+- [x] Annotate: all sheets annotated (2026-12-03)
 - [ ] Footprints that are not plain R/C/bead: L1/L2 (pick the real shielded 2.2 µH inductor now, its size sets the buck switching loop that is placed first), D1 LED, S1/S2 buttons
 - [ ] Draw the items that change placement: 2x3 JTAG header, RP2040 extras (section 2), test points (+5V, +3V3, +2V5, +1V1, GND, INITN, DONE, `HR_CK_R`, `HR_RWDS`, `HR_DQ0`), mounting holes, 47 µF footprint next to C46, optional FPGA bring-up LED on a free bank 7 pin
 - [ ] Mark DNP in the variant: R29 (QSPI_SS 10 k), R41 (PROGRAMN 1 k)

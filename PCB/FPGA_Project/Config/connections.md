@@ -8,7 +8,7 @@ FPGA: Lattice LFE5U-25F-6TG144C (TQFP-144). Pin numbers and pad names come from 
 
 | Sheet | Contents |
 |---|---|
-| TOP.SchDoc | Sheet symbols and wires between them |
+| TOP.SchDoc | 8 sheet symbols joined by signal harnesses (`CLK25` by a wire); see HIERARCHY.md |
 | Power.SchDoc | USB-C (power + D+/D-), ESD, 3.3 V and 1.1 V bucks, 2.5 V LDO, sequencing |
 | FPGA.SchDoc | LFE5U-25F, decoupling, VCCAUX bead, oscillator |
 | Config_prog.SchDoc | Both AT25SF321B flashes (IC5 FPGA config, IC4 RP2040 boot), CFG straps, PROGRAMN button, BOOTSEL button, INITN, DONE LED, JTAG pull-ups, 2x3 JTAG header (not drawn yet) |
@@ -57,8 +57,8 @@ J1 VBUS --+-- D2 USBLC6-4SC6 pin 5 (Vbus)
          F1 PTC 0.5 A hold
           |
   (+5V) --+-- D3 TVS SMF5.0A (cathode +5V) --+-- C46 10 µF ceramic (47 µF electrolytic later, see below) --+-- regulators
-J1 D+ (A6+B6) -- D2 pin 1 (I/O1) -- USB_DP --> port to Config_prog
-J1 D- (A7+B7) -- D2 pin 3 (I/O2) -- USB_DN --> port to Config_prog
+J1 D+ (A6+B6) -- D2 pin 1 (I/O1) -- USB_DP --> harness USB_Data to MCU (27 Ω, RP2040 pin 47)
+J1 D- (A7+B7) -- D2 pin 3 (I/O2) -- USB_DN --> harness USB_Data to MCU (27 Ω, RP2040 pin 46)
 J1 CC1 -- D2 pin 6 (I/O4), R9 5.1 k to GND
 J1 CC2 -- D2 pin 4 (I/O3), R10 5.1 k to GND
 J1 SBU1, SBU2 -- open (No ERC)
@@ -123,7 +123,7 @@ Source: FPGA-TN-02038 (ECP5 hardware checklist) tables 6.1-6.3. All pull-ups go 
 
 | Pin | Name | Connection | Why |
 |---|---|---|---|
-| 62 | CFG_0 | GND | CFG[2:0] = 010 = Master SPI: the FPGA reads the flash itself |
+| 62 | CFG_0 | GND (via harness `CFG` to Config_prog) | CFG[2:0] = 010 = Master SPI: the FPGA reads the flash itself |
 | 59 | CFG_1 | 4.7 k pull-up | |
 | 58 | CFG_2 | GND | |
 | 57 | PROGRAMN | 4.7 k pull-up, button to GND | Low = start a new configuration. Replaces the T20 supervisor and CRESET_N. |
@@ -453,7 +453,7 @@ FPGA vgaR[0] --[4k02]-+
 
 FPGA hsync --[100 Ω]-- pin 13        FPGA vsync --[100 Ω]-- pin 14
 pins 5, 6, 7, 8, 10 -- GND           pins 4, 9, 11, 12, 15 -- open (No ERC)
-shell -- 1 MΩ ∥ 1 nF (250 V) -- GND
+shell -- 1 MΩ ∥ 1 nF (C64, 50 V C0G 0603) -- GND
 ```
 
 How the values work:
@@ -461,7 +461,7 @@ How the values work:
 - The FPGA output driver has some output resistance (tens of ohms, depends on `DRIVE`). It is in series with every DAC resistor, so it weakens the MSB (510 Ω) the most. Use the same `DRIVE` on all 12 colour pins; a few % error is invisible.
 - All 4 bits of a colour must change at the same moment, or the pixel edge shows a short wrong level (e.g. 0111 → 1000 passing through 0000 or 1111). Register the colour outputs in the I/O flip-flops (output register in the PIO) so the skew between pins is only the trace length.
 - 100 Ω on HS/VS: the sync inputs are TTL with unknown input circuits on old monitors; the resistor limits current and rings less on the cable.
-- Shield RC: the monitor shell is earthed, and the PC on the USB cable is earthed too. A direct shield-to-GND on both makes a ground loop through the board ground. 1 MΩ blocks DC/50 Hz loop current and bleeds static; 1 nF shorts RF to GND. The cap must take mains-level differences, hence 250 V.
+- Shield RC: the monitor shell is earthed, and the PC on the USB cable is earthed too. A direct shield-to-GND on both makes a ground loop through the board ground. 1 MΩ blocks DC/50 Hz loop current and bleeds static; 1 nF shorts RF to GND. The VGA GND pins 5-8, 10 already tie board GND to monitor GND, so once plugged in the cap sees ~0 V. It only sees a voltage for the few ms while the shell touches before the pins (e.g. a laptop on an ungrounded charger floats at tens of volts AC through a weak Y-cap). A 50 V C0G (surge-tested at ~2.5x rated) is enough; 250 V is not needed. On a board with no metal case, shell straight to GND works as well; keep R55/C64 pads so either can be fitted (0 Ω in R55, C64 unfitted).
 
 Layout: DAC resistors at the connector, so the summing node (the analog net) is short; the traces from the FPGA carry only digital edges. R, G and B traces from the connector to the board edge similar length.
 

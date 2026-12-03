@@ -5,7 +5,7 @@ Short summary of where the PCB stands. Details: `PCB/FPGA_Project/Config/REQUIRE
 ## Project
 - Thermal (MI48 / Thermal-44) + optical (OV7670) fusion camera with VGA output. The Verilog runs on a Basys3 today (`Test_v/` is the reference, 100 MHz `clk`). This PCB moves it to a Lattice ECP5 LFE5U-25F-6TG144C (TQFP-144).
 - Low cost, hand assembly (0603, SOP/QFP; one 1.0 mm BGA with hot air, flux only), parts from DigiKey (FPGA from Mouser), no Analog Devices/Maxim/LTC.
-- Altium project in `PCB/FPGA_Project/`. Drawn for the old T20 and needing changes: FPGA, Config_prog, Memory, Power. Empty: TOP (cleared for a rebuild with signal harnesses). Video drawn (VGA). UI_Control removed (2026-12-02).
+- Altium project in `PCB/FPGA_Project/`. Drawn for the old T20 and needing changes: FPGA, Config_prog, Memory, Power. TOP rebuilt with signal harnesses (2026-12-03; HIERARCHY.md). Video drawn (VGA). UI_Control removed (2026-12-02).
 
 ## Decisions
 | Item | Decision |

@@ -48,7 +48,7 @@ C37 and C40 value text fixed to `10uF` (2026-12-02); all 10 µF now match.
 | 4.02 k | VGA DAC bit 0 | 3 | RC0603FR-074K02L | Not checked |
 | 100 Ω | VGA HS, VS | 2 | RC0603FR-07100RL | Not checked |
 | 1 MΩ | VGA shell to GND | 1 | RC0603FR-071ML | Not checked |
-| 1 nF C0G, 250 V | VGA shell to GND, parallel to the 1 MΩ | 1 | to choose (0603 if a 250 V part exists, else 0805) | |
+| 1 nF 50 V C0G ±5 % 0603 (C64) | VGA shell to GND, parallel to the 1 MΩ | 1 | Murata GRM1885C1H102JA01D (or Yageo CC0603JRNPO9BN102) | Chosen 2026-12-03, Mouser number not checked. 250 V not needed: the VGA GND pins hold both sides at the same potential (see connections.md "Shield RC") |
 
 The 8 × 200 Ω Pmod series resistors are dropped with UI_Control (2026-12-02).
 
