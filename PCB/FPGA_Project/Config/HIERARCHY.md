@@ -36,7 +36,7 @@ All `.Harness` files (FPGA, MCU, Config_prog, Cameras, Memory, Video, Power) are
 | `CFG` | FPGA – Config_prog | `CFG_0`, `CFG_1`, `CFG_2` (Master SPI: 0 = GND, 1 = 4.7 k to +3V3, 2 = GND) |
 | `FPGA_FLASH` | FPGA – Config_prog | `FPGA_FLASH_CS_N`, `FPGA_FLASH_CLK`, `FPGA_FLASH_MOSI`, `FPGA_FLASH_MISO` |
 | `QSPI` | MCU – Config_prog | `QSPI_SS_N`, `QSPI_SCLK`, `QSPI_SD0` … `QSPI_SD3` (RP2040 boot flash) |
-| `RPi_Link` | FPGA – MCU | `UART_TX`, `UART_RX`, `UART2_TX`, `UART2_RX`, `RP_SPI_SCK`, `RP_SPI_MOSI`, `RP_SPI_MISO`, `RP_SPI_CS_N` |
+| `RPi_Link` | FPGA – MCU | `UART_TX`, `UART_RX`, `UART2_TX`, `UART2_RX`, `RP_SPI_SCK`, `RP_SPI_MOSI`, `RP_SPI_MISO`, `RP_SPI_CS_N`, aux bus `RP_D0` … `RP_D3`, `RP_CLK`, `RP_STB`, `RP_IRQ`, `RP_SPARE` (16 entries, added 2026-12-03) |
 | `USB_Data` | Power – MCU | `USB_DP`, `USB_DN` (USB-C A6/B6 and A7/B7 → 27 Ω → RP2040 pins 47/46) |
 | `HYPERRAM` | FPGA – Memory | `HR_DQ0` … `HR_DQ7`, `HR_RWDS`, `HR_CK`, `HR_CS_N`, `HR_RESET_N` |
 | `OV7670_link` | FPGA – Cameras | `OV7670_D0` … `D7`, `PCLK`, `XCLK`, `VSYNC`, `HREF`, `SCL`, `SDA`, `RESET_N`, `PWDN` (all `OV7670_` prefixed) |
@@ -47,13 +47,14 @@ All `.Harness` files (FPGA, MCU, Config_prog, Cameras, Memory, Video, Power) are
 |---|---|---|
 | `CLK25` | clock | FPGA (pin 69) |
 
-Never on TOP: power rails (`+5V`, `+3V3`, `+2V5`, `+2V5_AUX`, `+1V1`, `+3V3_DEVICE`, `GND`), and local nets such as `RP_DVDD_1v1`, `FPGA_FLASH_WP_N`, `FPGA_FLASH_HOLD_N`, `VGA_RED`, `PG_+3V3`, `VBUS`, `CC1`, `CC2`.
+Never on TOP: power rails (`+5V`, `+3V3`, `+2V5`, `+2V5_AUX`, `+1V1`, `+3V3_DEVICE`, `GND`), and local nets such as `RP_DVDD_1v1`, `FPGA_FLASH_WP_N`, `FPGA_FLASH_HOLD_N`, `VGA_RED`, `PG_+3V3`, `VBUS`, `CC1`, `CC2`, `SWCLK`, `SWDIO`.
 
 ## Open
 
-- [x] **Confirm the JTAG three-way joint** (compile 2026-12-03: `TCK` = U1-63, R26, R37). The MCU branch ends on the corner of the FPGA→Config_prog harness line at (630, 580) and the file holds no junction there. Compile and click `TCK` in the Navigator: it must list FPGA pin 63, the 4.7 k pull-down (Config_prog) **and** the 100 Ω on MCU. If the MCU side is missing, place a junction at that point or start the branch from a straight section.
-- [ ] Compile the whole project and work through the Messages panel (see "Check after compile").
-- [ ] Optional, for cleaner PCB net names: rename the FPGA `RPi_Link` labels (`PL5D / UART_RX`, `PB9A / MOSI`, …) to the entry names (`UART_RX`, `RP_SPI_MOSI`, …).
+- [x] JTAG three-way joint confirmed (compile 2026-12-03: `TCK` = U1-63, R26, R37, J5-3).
+- [x] Whole project compiled 2026-12-03: no errors; the remaining warnings are listed in NEXT_STEPS.md and are expected.
+- [x] Every harness entry is wired on both ends (netlist check 2026-12-03; `RP_D0`/`RP_D2` needed a short wire to R58/R60 because a pin end placed directly on a harness entry did not connect).
+- [ ] Optional, for cleaner PCB net names: rename the FPGA `RPi_Link` labels (`PL5D / UART_RX`, `PB9A / MOSI`, …) to the entry names (`UART_RX`, `RP_SPI_MOSI`, …), and the RP2040-side aux bus labels to `RP_D0_R` … `RP_D3_R`.
 - [ ] Title block on every sheet with `=Title`, `=SheetNumber`, `=SheetTotal`.
 
 ## Rules for later changes
@@ -65,17 +66,19 @@ Never on TOP: power rails (`+5V`, `+3V3`, `+2V5`, `+2V5_AUX`, `+1V1`, `+3V3_DEVI
 
 ## Pitfalls
 
+- **Wire every harness entry.** A pin end or net label placed directly on a harness entry, without a wire, may not join the harness signal. A net label with the same name as the entry does not join it either (labels are sheet-local).
 - **Harness definitions must match exactly.** A different spelling or a missing entry on one end gives an ERC error, or one sheet's net silently unconnected. Compare the `.Harness` files if a harness reports a problem.
-- **The port name is not the harness type.** On TOP the sheet entry shows the port name, and two ports join by name. The Cameras `OV7670_link` entry still carries the old type `OV7670_Link`; compile refreshes it.
+- **The port name is not the harness type.** On TOP the sheet entry shows the port name, and two ports join by name. (`OV7670_link` / `OV7670_Link` differ only in case; the 2026-12-03 compile gives no harness-type warning.)
 - **Net names through harnesses** default to `HARNESS.ENTRY` (e.g. `JTAG_CFG.TCK`) unless a net label names the wire next to the entry. Most sheets have those labels; MCU and Config_prog JTAG/QSPI wires do not.
-- **Power Port Names Take Priority must be on** (Project Options » Options). Without it a net label beats a power port, so the GND net took the name `CFG_0`.
+- **Power Port Names Take Priority must stay on** (Project Options » Options). Without it a net label beats a power port, and the GND net takes the name `CFG_0`. It is on: the 2026-12-03 compile names the net `GND`.
 - **`CFG_0` / `CFG_2` are tied straight to GND** on Config_prog, so those nets are named `GND` and the FPGA-side labels `CFG_0` / `CFG_2` lose. A "net has multiple names" warning there is expected and harmless.
 - **No per-signal direction in a harness**, so ERC can't warn about two outputs on one harness signal (e.g. `PROGRAMN`: the button and the RP2040 both drive it, on purpose).
 
 ## Check after compile
 
-- [ ] Navigator: `TCK` lists FPGA pin 63, the 4.7 k pull-down (Config_prog) and the 100 Ω (MCU). Repeat for `FPGA_FLASH_CLK` (FPGA pin 54 → 33 Ω / 1 k → flash SCK), `HR_CK`, `OV7670_PCLK`, `VGA_R3`, `QSPI_SS_N`, `USB_DP` (USB-C A6/B6 → 27 Ω → RP2040 pin 47), `CFG_1` (FPGA pin 59 → 4.7 k).
-- [ ] A net that shows pins from one sheet only is two nets: an entry is not joined on TOP, or a wire misses its harness entry.
-- [ ] No `NoMainPathDocument` in `FPGA_Project.PrjPcbStructure`.
-- [ ] No power wire and no power sheet entry on TOP.
-- [ ] ERC: no "unconnected harness entry" or "harness type conflict" messages.
+- [x] Navigator: `TCK` lists FPGA pin 63, the 4.7 k pull-down (Config_prog) and the 100 Ω (MCU). Repeat for `FPGA_FLASH_CLK` (FPGA pin 54 → 33 Ω / 1 k → flash SCK), `HR_CK`, `OV7670_PCLK`, `VGA_R3`, `QSPI_SS_N`, `USB_DP` (USB-C A6/B6 → 27 Ω → RP2040 pin 47), `CFG_1` (FPGA pin 59 → 4.7 k).
+- [x] No net with pins from one sheet only where it should cross (netlist check 2026-12-03).
+- [x] No power wire and no power sheet entry on TOP.
+- [x] Compile: no "unconnected harness entry" or "harness type conflict" messages.
+
+Repeat these checks after any change to a harness.

@@ -135,17 +135,17 @@ Every Spartan-7 and Artix-7 is BGA. Spartan-6 had TQFP-144 but needs ISE 14.7 an
 |---|---|---|
 | FPGA RAM | 56 x 18 kbit EBR + 194 kbit LUT RAM | First bring-up: everything (optical frame, thermal double buffer, line buffers). With HyperRAM: thermal buffer, line buffers, HyperRAM FIFOs. |
 | HyperRAM | 1x Winbond W956A8MBYA5I (64 Mbit, 3.0 V, TFBGA-24 1.0 mm), see 2b | Optical frame buffers, 640x480 RGB565, triple buffering. Routed on the first board; soldered after the block-RAM bring-up. |
-| Config flash | Winbond W25Q32JVSNIM (32 Mbit, 3 V, SOIC-8 150 mil) | Bitstream from address 0, room for a second image |
+| Config flash | AT25SF321B-SSHB-T (Renesas/Adesto, 32 Mbit, 3 V, SOIC-8 150 mil; replaced the End-of-Life W25Q32JVSNIM, same pinout) | Bitstream from address 0, room for a second image |
 
 Configuration (FPGA-TN-02038; pins in connections.md section 2):
 - Master SPI: CFG[2:0] = 010. CFG1 pulled up to VCCIO8, CFG0 and CFG2 to GND.
 - The flash uses bank 8's dedicated pins: MCLK (54), MOSI/D0 (47), MISO/D1 (46), CSSPIN (49). VCCIO8 = flash supply = 3.3 V.
-- **TQFP-144 can't boot in quad mode.** Use dual SPI (`ecppack --spimode dual-spi`); the W25Q32JV supports dual output read. Add `--compress` and a higher `--freq` to shorten the boot time.
+- **TQFP-144 can't boot in quad mode.** Use dual SPI (`ecppack --spimode dual-spi`); the AT25SF321B supports the dual output read (3Bh). Add `--compress` and a higher `--freq` to shorten the boot time.
 - MCLK: 22-33 Ω series resistor near the FPGA, 1 k pull-up (TN-02038 table 6.2: 510 Ω-1 kΩ). CSSPIN: 4.7-10 k pull-up near the flash.
 - PROGRAMN and INITN: 4.7 k pull-ups. The reset button pulls PROGRAMN low (reconfigures). DONE: pull-up and LED.
 - No supervisor: the internal power-on reset waits for VCC ≥ 0.9 V, VCCAUX ≥ 2.0 V and VCCIO8 ≥ 0.95 V.
 - Programming: openFPGALoader over JTAG, through the on-board RP2040 (section 7) or an external adapter on the 2x3 JTAG header. It can load the FPGA directly (lost at power-off) or write the flash through the FPGA, so no SPI programming lines are needed.
-- If Diamond Programmer is used, check the W25Q32JV is in its SPI flash list (Help > SPI Flash Support). openFPGALoader supports it.
+- If Diamond Programmer is used, check the AT25SF321B is in its SPI flash list (Help > SPI Flash Support).
 
 ## 2b. External memory: HyperRAM
 
@@ -249,14 +249,15 @@ Pin plan in connections.md section 5. All banks at 3.3 V.
 | Group | Signals | Pins | Bank / notes |
 |---|---|---|---|
 | System clock | `clk` | 1 | Pin 69 (LRC_GPLL0T_IN, bank 3): feeds the lower-right PLL directly |
-| Thermal-44 / MI48 | sclk, mosi, miso, cs_n, scl, sda, rst_n, drdy | 8 | Bank 1. SPI 8.33 MHz + I2C with pull-ups (EEPROM on the same I2C) |
+| Thermal-44 / MI48 | sclk, mosi, miso, cs_n, scl, sda, rst_n, drdy | 8 | Bank 1. SPI 8.33 MHz + I2C with pull-ups |
 | OV7670 | xclk, pclk, vsync, href, d[7:0], sioc, siod, reset, pwdn | 16 | Banks 0 and 1. `pclk` on pin 128 (PCLKT0_0). SCCB pull-ups. |
 | HyperRAM | ck, cs#, rwds, reset#, dq[7:0] | 12 | Bank 2, DQS group RDQ20 (RWDS on the DQS pin 95) |
 | VGA | hsync, vsync, R/G/B[3:0] | 14 | Bank 6. Resistor DAC like the Basys3 |
 | UART | tx, rx | 2 | Bank 7. To the on-board RP2040, first COM port (section 7) |
 | RP2040 link | UART2 tx/rx, SPI (4) | 6 | Bank 8 dual-purpose pins. Second COM port and RP2040 SPI link |
-| Buttons, LEDs, Pmod | - | 0 | Removed with UI_Control (2026-12-02). Free bank 7/3 pins can take 1-2 LEDs and a button later |
-| Total | | 59 of 98 (+3 config flash pins) | Spare: 36 (bank 7: 10, bank 3: 14, bank 2: 6, bank 8: 3, bank 1: 2, bank 6: 1); connections.md section 5 |
+| RP2040 aux bus | D[3:0], clk, stb, irq, spare | 8 | Bank 7 (pins 3-7, 10, 12, 13). Frame-ready interrupt and a second channel (section 7) |
+| Buttons, LEDs, Pmod | - | 0 | Removed with UI_Control (2026-12-02). Free bank 3 pins can take LEDs or a button later |
+| Total | | 67 of 98 (+3 config flash pins) | Spare: 28 (bank 3: 14, bank 2: 6, bank 8: 3, bank 7: 2, bank 1: 2, bank 6: 1); connections.md section 5 |
 
 The flash uses bank 8's configuration pins (not counted). CCLK, PROGRAMN, INITN, DONE, CFG0-2 and JTAG are dedicated pins, not I/O.
 
@@ -304,42 +305,42 @@ Power supply (USB-C decided 2026-11-26, rails updated 2026-11-30):
 - Estimated load: 1.1 V up to ~300 mA, 2.5 V under 50 mA, 3.3 V about 350 mA plus the 2.5 V LDO (Thermal-44 current still unknown, 100 mA assumed), RP2040 ~25 mA from 3.3 V. About 0.3 A from 5 V.
 - USB rule: a device may draw only 100 mA until the host configures it, and the board draws ~300 mA from the start. Hosts don't enforce this in practice, but set the RP2040 firmware's USB power descriptor to 500 mA (`usb_descriptors.c`) so the host budgets for it.
 - Two TI TLV62569PDDCR bucks (SOT-23-6, 2 A, 1.5 MHz) from 5 V, plus one LDO:
-  - U2, **3.3 V, starts first**: R1/R2 = 453 k / 100 k, EN to 5 V through 10 k. PG = net `PG_+3V3`.
-  - U1, **1.1 V**: R1/R2 = 84.5 k / 100 k (1.107 V). EN on `PG_+3V3`, so 1.1 V starts after 3.3 V is above 95 %.
+  - IC2, **3.3 V, starts first**: R4/R5 = 453 k / 100 k, EN to 5 V through R6 10 k. PG = net `PG_+3V3`.
+  - IC3, **1.1 V**: R7/R8 = 84.5 k / 100 k (1.107 V). EN on `PG_+3V3`, so 1.1 V starts after 3.3 V is above 95 %. Output to the FPGA through solder bridge SB1.
   - `PG_+3V3`: 100 k pull-up to +3V3 (open-drain PG). No divider needed, details in connections.md section 0.
-  - U3, **2.5 V**: TLV75525PDBVR LDO (SOT-23-5, 500 mA, fixed) from +3V3, EN tied to IN, 1 µF in and out (check the datasheet). It starts with the 3.3 V rail.
-  - Bucks: 2.2 µH shielded inductor (Isat at least 1.5 A), 10 µF in, 10 µF out, 6.8 pF across R1. Soft start about 0.9 ms.
-  - V_OUT = 0.6 V x (1 + R1/R2). FB tolerance is ±2 %, so with 1 % resistors 1.1 V lands at about 1.06-1.13 V, inside the limits. Measure at bring-up.
-- Input protection: PTC fuse, 5 V TVS, 22-47 µF electrolytic at the connector. The regulators are rated 6 V max, and plugging in a cable can ring the 5 V line well above that; the electrolytic's ESR damps it.
+  - IC6, **2.5 V**: TLV75525PDBVR LDO (SOT-23-5, 500 mA, fixed) from +3V3, EN tied to IN, 1 µF in and out. It starts with the 3.3 V rail.
+  - Bucks: 2.2 µH shielded inductor (Isat at least 1.5 A), 10 µF in, 10 µF out, 6.8 pF across the upper FB resistor. Soft start about 0.9 ms.
+  - V_OUT = 0.6 V x (1 + upper/lower). FB tolerance is ±2 %, so with 1 % resistors 1.1 V lands at about 1.06-1.13 V, inside the limits. Measure at bring-up.
+- Input protection: PTC fuse, 5 V TVS, 10 µF ceramic now (47 µF electrolytic later if the BOM allows, connections.md "USB-C input"). The regulators are rated 6 V max, and plugging in a cable can ring the 5 V line well above that; the electrolytic's ESR damps it.
 - Camera headers on a separate +3V3 branch through a ferrite bead + 10 µF.
 - Regulators on the opposite board edge from the Thermal-44.
-- Bring-up: 0 Ω jumpers between each regulator and its rail. FB must be taken on the regulator side, or an open jumper lets the output run up to 5 V.
-- Series resistors (100 Ω) between the RP2040 and the JTAG nets, and on the external JTAG header lines: they stop two drivers fighting if an external adapter is plugged in, and limit back-powering through the I/O diodes from an adapter on an unpowered board.
+- Bring-up: solder bridge SB1 between the 1.1 V buck and the FPGA core, FB taken on the regulator side (an open bridge with FB on the far side would let the output run up to 5 V). +3V3 has no bridge: check it on the bare board before the chips go on (NEXT_STEPS.md, bring-up order).
+- Series resistors (100 Ω) between the RP2040 and the JTAG nets: they stop the RP2040 and an external adapter on J5 fighting. J5 itself has no series resistors.
 
-Configuration: Master SPI from the W25Q32JVSNIM, CFG straps, PROGRAMN button, INITN and DONE pull-ups, DONE LED, JTAG pull-ups. Details in 2a and connections.md section 2.
+Configuration: Master SPI from the AT25SF321B, CFG straps, PROGRAMN button, INITN and DONE pull-ups, DONE LED, JTAG pull-ups. Details in 2a and connections.md section 2.
 
 Connectors:
 - USB-C: power, programming (RP2040 DirtyJTAG) and two UARTs on one cable.
-- JTAG: 2x3 2.54 mm header (3V3 sense, GND, TCK, TDI, TDO, TMS) for an external adapter: Diamond Programmer/Reveal, or a fallback if the RP2040 isn't working yet.
-- Cameras: Thermal-44 and OV7670 headers. Short OV7670 data/pclk traces of similar length.
+- JTAG: J5, 2x3 2.54 mm header (3V3 sense, GND, TCK, TDI, TDO, TMS) for an external adapter: Diamond Programmer/Reveal, or a fallback if the RP2040 isn't working yet.
+- Cameras: J4 (OV7670) and J3 (Thermal-44), 2x12 2.54 mm sockets the modules plug into. Short OV7670 data/pclk traces of similar length.
 
 ### Layout and design notes
 
 1. Mount the cameras rigidly on the PCB, side by side, close together, facing the same way. Keyed headers and mounting holes. Keeps the fusion alignment the same between boards.
 2. Keep the Thermal-44 away from heat sources: far edge from the regulators and FPGA, cut back the ground copper around it.
-3. Store the alignment settings in a 24C02 I2C EEPROM (about €0.10) on the MI48 bus at 0x50 (check the MI48 address doesn't clash).
+3. Alignment settings: there is no EEPROM on the board (the 24C02 was dropped). The RP2040's boot flash can hold them and write them to the FPGA at start-up.
 4. RP2040 near the USB-C connector. D+/D- as a short pair through the ESD part to the 27 Ω resistors at the RP2040. USB full speed (12 Mbit/s) needs no impedance-controlled routing. Crystal and boot flash right next to the RP2040 (short QSPI and XIN/XOUT traces, nothing routed under the crystal). Section 7.
 5. Oscillator: 25 MHz + PLL might be cheaper and quieter than 100 MHz. Either goes to pin 69.
-6. Trim the UI: no 7-segment, no 16 switches. 5 buttons, 4-6 LEDs, DONE LED, power-good LED. Spare GPIOs on a Pmod-style header.
+6. UI: no 7-segment, no switches, no Pmod. Control from the PC through the RP2040. LEDs: LED1 (DONE) and LED2 (RP2040 activity). Buttons: PROGRAMN (S1) and BOOTSEL (S2).
 7. HyperRAM:
    - All 12 pins in bank 2, DQ0-7 and RWDS in DQS group RDQ20 (RWDS on pin 95). Keeps 2:1 gearing and DQS capture possible.
    - RAM within ~20-30 mm of the FPGA, unbroken ground under the bus, no plane splits.
    - DQ0-7 and RWDS matched within a few mm, CK about the same length.
    - 22-33 Ω on CK at the FPGA. No resistors on DQ/RWDS; use the RAM's drive strength (CR0) and the FPGA drive setting.
-   - Test points on CK, RWDS and one DQ: without an in-chip logic analyser, a scope on these is the main debug tool.
+   - No HyperRAM test points drawn. Debug it with an in-FPGA capture read out over the UART.
 8. Signal integrity elsewhere: 22-33 Ω series resistors at the source on XCLK and PCLK. SCCB pull-ups on the board (many OV7670 modules have none). 10 k pull-ups on HyperRAM CS# and flash CS.
 9. Few distinct passive values (4.7 k / 10 k pull-ups, 1 k for LEDs), 0603.
-10. Test points: 1.1 V, 2.5 V, 3.3 V, 5 V, DONE, INITN, PCLK, HyperRAM CK/RWDS/DQ0, `UART_TX`, `UART_RX`.
+10. Test points (as drawn): +5V, +3V3, +2V5, +1V1, INITN, DONE, PROGRAMN, RP2040 RUN/SWCLK/SWDIO/DVDD, 3x GND.
 11. 4 layers with an unbroken ground layer under the TQFP and the HyperRAM.
 
 ### Assembly: HyperRAM BGA without a stencil
@@ -356,28 +357,27 @@ Connectors:
 | Part | Qty | Note |
 |---|---|---|
 | LFE5U-25F-6TG144C | 1 | Mouser, about $18-24 |
-| W956A8MBYA5I HyperRAM | 1 | check DigiKey stock |
-| W25Q32JVSNIM flash | 2 | FPGA config + RP2040 boot. €1.78, End of Life at Mouser (1,736 in stock 2026-12-02). One-off board: buy 3 (one spare) |
-| 100 MHz (or 25 MHz) 3.3 V oscillator | 1 | to pin 69 |
+| W956A8MBYA5I HyperRAM | 1 | check Mouser stock |
+| AT25SF321B-SSHB-T flash | 2 | FPGA config + RP2040 boot. Buy 3 (one spare) |
+| 25 MHz 3.3 V oscillator ECS-3225MV-250-BN-TR | 1 | to pin 69 |
 | TLV62569PDDCR buck | 2 | 3.3 V and 1.1 V |
 | TLV75525PDBVR LDO | 1 | 2.5 V VCCAUX |
 | 2.2 µH shielded inductor | 2 | |
-| Ferrite beads 0603 | 2 | 120 Ω for VCCAUX, ~600 Ω for the camera supply |
-| USB-C receptacle, USB 2.0 (16-pin, with D+/D-) | 1 | e.g. GCT USB4105-GF-A, + 2x 5.1 k |
+| Ferrite beads 0603 (BLM18 series) | 3 | FB1 VCCAUX, FB2 camera supply, FB3 oscillator |
+| USB-C receptacle, USB 2.0 (16-pin, with D+/D-) | 1 | GCT USB4110-GF-A, + 2x 5.1 k |
 | RP2040 (Raspberry Pi SC0914(7), Mouser 358-SC09147) | 1 | USB programmer + UARTs, €0.71 |
 | 12 MHz crystal ABRACON ABM8-272-T3 | 1 | for the RP2040, €0.61 |
 | USBLC6-4SC6 ESD protection (SOT-23-6) | 1 | on D+/D-, CC1/CC2 |
 | 27 Ω | 2 | USB D+/D- at the RP2040 |
 | RP2040 support | ~15 | 100 nF x 9, 1 µF x 2, 15 pF C0G x 2, 1 k (XOUT), 10 k QSPI_SS (DNF), BOOTSEL button + 1 k, status LED + 1 k |
-| RP2040 extras | ~9 | 1 k to PROGRAMN (fit after firmware check); ADC: 1 k x 2, 10 k x 2, 100 nF x 3 |
-| 100 Ω (0603) | 7 | JTAG series: 4 on the RP2040 side, 3 on the 2x3 header |
+| RP2040 extras | 6 | R41 1 k to PROGRAMN (fitted; firmware drives GPIO20 open-drain), R57 10 k on `RP_SPI_CS_N`, R58-R61 100 Ω on the aux bus. ADC dividers not drawn |
+| 100 Ω (0603) | 4 | JTAG series on the RP2040 side |
 | PTC fuse MF-MSMF050-2, TVS SMF5.0A | 1 each | input protection. Bulk: 10 µF ceramic now; 47 µF electrolytic if the BOM allows |
-| 2x3 2.54 mm JTAG header | 1 | external adapter, optional |
+| 2x3 2.54 mm JTAG header (Würth 61300621121) | 1 | J5, external adapter |
 | Reset button | 1 | to PROGRAMN |
-| 24C02 EEPROM | 1 | alignment settings |
-| Camera headers, VGA connector + resistor DAC | 3 | |
-| Pmod-style header | 1 | spare GPIO |
-| Buttons, LEDs, decoupling, pull-ups, series resistors, test points | ~60 | 0603 |
+| Camera sockets (2x Würth 61302421821), VGA connector + resistor DAC | 3 | |
+| Buttons, LEDs, decoupling, pull-ups, series resistors | ~120 | 0603 (10 µF in 0805) |
+| Test pads, solder bridge SB1 | 14 + 1 | PCB copper only |
 
 Parts from Mouser (since 2026-12-02). No Analog Devices / Maxim / Linear parts.
 
@@ -385,17 +385,17 @@ Parts from Mouser (since 2026-12-02). No Analog Devices / Maxim / Linear parts.
 
 - [x] FPGA: LFE5U-25F-6TG144C (2026-11-30), replacing the T20Q144
 - [x] External memory: one W956A8MBYA5I HyperRAM, own controller (2026-11-26)
-- [x] Config flash: W25Q32JVSNIM, Master SPI x1/x2
+- [x] Config flash: AT25SF321B-SSHB-T, Master SPI x1/x2
 - [x] Power sequencing: 3.3 V first, then 1.1 V; 2.5 V LDO from 3.3 V (TN-02038)
 - [x] Input power: USB-C, no PD, two TLV62569PDDCR + TLV75525PDBVR
 - [x] Assembly: by hand, 0603 passives, HyperRAM flux-only
-- [x] Alignment settings in a 24C02 EEPROM
+- [ ] Alignment settings: no EEPROM on the board (24C02 dropped); the RP2040 flash is the obvious place
 - [x] Programming and UART: on-board RP2040 with pico-dirtyJtag on the USB-C data lines (2026-12-02, replaces the FT231XS chosen 2026-11-30)
-- [ ] RP2040 firmware: read the RST pin's idle level before fitting the PROGRAMN resistor
+- [ ] RP2040 firmware: open-drain `PIN_RST` on GPIO20 (R41 is fitted), `boot2_generic_03h`
 - [ ] LFE5U-25F: buy from Mouser, or LFE5U-12F from DigiKey (then HyperRAM from day one)
 - [ ] LFE5U-12F pinout identical to the 25F in TQFP-144
 - [ ] TQFP-144 exposed pad? (Lattice package drawing)
-- [ ] HyperRAM: DigiKey stock
+- [ ] HyperRAM: Mouser stock
 - [ ] Simulator: Icarus or Verilator
 - [ ] Thermal-44 supply current and voltage
 - [ ] 1.1 V current from Diamond's Power Calculator
@@ -448,11 +448,12 @@ Rejected alternatives (2026-12-02):
 Possible because the firmware is open source and the RP2040 is a full microcontroller. None of these is needed for the first bring-up; the board only has to have the wires (connections.md section 3a).
 1. **Second UART** as a separate debug channel: control/frame data on one COM port, logic-analyser readout or a text console on the other.
 2. **Reset and status from the PC**: PROGRAMN (restart FPGA configuration), DONE and INITN (configured / CRC error) on RP2040 GPIOs.
-3. **Rail monitor** on the RP2040 ADC: +1V1, +2V5, +5V, plus the RP2040's internal temperature sensor. The Basys3 had this through the Artix-7 XADC; the ECP5 has no ADC.
+3. **Rail monitor** on the RP2040 ADC: planned, but the dividers were **not drawn** on this board, so only the RP2040's internal temperature sensor is available.
 4. **SPI link RP2040 ↔ FPGA** (4 wires): the RP2040 can become a co-processor. Example: the UART command parser from section 8 runs on the RP2040 in C, and the FPGA only needs an SPI-slave register file. Changing a command then means rebuilding firmware (seconds), not the FPGA (minutes).
-5. **Settings storage**: the RP2040's boot flash has megabytes free. Alignment settings could live there and be written to the FPGA over SPI at boot, instead of in the 24C02 EEPROM.
+5. **Settings storage**: the RP2040's boot flash has megabytes free. Alignment settings could live there and be written to the FPGA over SPI at boot, (there is no EEPROM on the board).
 6. **Other USB classes later**: e.g. the RP2040 could appear as a USB webcam (UVC). Full-speed USB (~1 MB/s) is enough for the 80x62 thermal image at full frame rate and 320x240 8-bit at about 10 fps.
-7. **RP2040 debugging**: SWD pads allow stepping through the RP2040 firmware with a second probe (e.g. a Pico running debugprobe).
+7. **RP2040 debugging**: SWD test pads (TP14, TP15) and RUN (TP11) allow stepping through the RP2040 firmware with a second probe (e.g. a Pico running debugprobe).
+8. **Aux bus** (8 wires, connections.md 3a): 4-bit data, clock, strobe, `RP_IRQ` (frame ready) and a spare. It does not raise the frame rate to the PC (USB full speed is the limit, and the SPI link already exceeds it), but it gives a second channel next to SPI and an interrupt instead of polling.
 
 ## 8. UART control (future)
 
@@ -462,6 +463,6 @@ Replaces the Basys3 switches and 7-segment display with commands from a PC.
 - Same 100 MHz clock domain, so no clock crossing. A few hundred LUTs.
 - Speed: 3 Mbaud ≈ 300 kB/s (the RP2040 UART can go higher; USB full speed limits the total to roughly 1 MB/s). 100 MHz / 3 Mbaud = 33.33 clocks per bit: use a fractional (accumulator) baud generator, or 2 Mbaud (exactly 50 clocks) if that's simpler. Thermal frame (9.9 kB) ~30 fps, 320x240 8-bit frame (76.8 kB) ~4 fps, 640x480 RGB565 frame (614 kB) ~2 s.
 - Frame dumps from HyperRAM go through the memory arbiter as a low-priority reader (~0.3 MB/s, negligible).
-- Settings that must survive power-off go to the 24C02 EEPROM.
+- Settings that must survive power-off: no EEPROM on the board, so the RP2040 flash.
 - PC side: Python with pyserial, later a small GUI.
 - Hardware: on-board RP2040 on the USB-C connector (section 7), so one cable gives power, programming and control. Option: run the parser on the RP2040 instead and talk to the FPGA over the SPI link (section 7, "What the RP2040 adds").

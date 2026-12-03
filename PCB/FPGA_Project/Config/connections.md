@@ -1,6 +1,6 @@
 # Schematic connections
 
-Nets, pins and port names per sheet. Last updated 2026-12-02.
+Nets, pins and port names per sheet. Last updated 2026-12-03 (checked against a netlist rebuilt from the `.SchDoc` files; project compiles with no errors).
 
 FPGA: Lattice LFE5U-25F-6TG144C (TQFP-144). Pin numbers and pad names come from Lattice FPGA-SC-02033 (ECP5U-25 pinout, TQFP144 column), saved next to this file as `FPGA-SC-02033-ECP5U-25-Pinout.csv`. Check the Altium symbol against that file before ordering the PCB.
 
@@ -9,13 +9,14 @@ FPGA: Lattice LFE5U-25F-6TG144C (TQFP-144). Pin numbers and pad names come from 
 | Sheet | Contents |
 |---|---|
 | TOP.SchDoc | 8 sheet symbols joined by signal harnesses (`CLK25` by a wire); see HIERARCHY.md |
-| Power.SchDoc | USB-C (power + D+/D-), ESD, 3.3 V and 1.1 V bucks, 2.5 V LDO, sequencing |
-| FPGA.SchDoc | LFE5U-25F, decoupling, VCCAUX bead, oscillator |
-| Config_prog.SchDoc | Both AT25SF321B flashes (IC5 FPGA config, IC4 RP2040 boot), CFG straps, PROGRAMN button, BOOTSEL button, INITN, DONE LED, JTAG pull-ups, 2x3 JTAG header (not drawn yet) |
-| MCU.SchDoc | RP2040 USB programmer/UART with its crystal, boot flash, BOOTSEL, status LED and rail-monitor dividers (section 3a) |
+| Power.SchDoc | USB-C (power + D+/D-), ESD, 3.3 V and 1.1 V bucks, 2.5 V LDO, sequencing, SB1, test pads TP4-TP6 |
+| FPGA.SchDoc | LFE5U-25F, decoupling, VCCAUX bead FB1, test pads TP1-TP3 (INITN, DONE, PROGRAMN) and TP10 (+1V1) |
+| clock.SchDoc | 25 MHz oscillator Y1, FB3, R27 33 Ω, port `CLK25` |
+| Config_prog.SchDoc | Both AT25SF321B flashes (IC5 FPGA config, IC4 RP2040 boot), CFG straps, PROGRAMN button, BOOTSEL button, INITN, DONE LED, JTAG pull-ups, 2x3 JTAG header J5 |
+| MCU.SchDoc | RP2040 USB programmer/UART with its crystal, status LED (LED2), SWD/RUN test pads, the aux bus series resistors (section 3a). The ADC rail-monitor dividers are not drawn |
 | Memory.SchDoc | W956A8MBYA5I HyperRAM |
-| Cameras.SchDoc | OV7670 and Thermal-44 headers, pull-ups, series resistors, 24C02 EEPROM |
-| Video.SchDoc | VGA resistor DAC and HD-15 connector (harness `VGA`) |
+| Cameras.SchDoc | OV7670 header J4 and Thermal-44 header J3 (2x12 sockets), pull-ups, series resistors, FB2. No 24C02 EEPROM |
+| Video.SchDoc | VGA resistor DAC and HD-15 connector (harness `VGA`), GND test pad TP7 |
 
 UI_Control.SchDoc (buttons, LEDs, Pmod header) was removed from the project on 2026-12-02. Its pins are now spare (section 5).
 
@@ -26,29 +27,32 @@ Rules:
 
 ## 0. Power (Power.SchDoc)
 
-Two TLV62569PDDCR bucks from +5V. Pinout (SOT-23-6): 1 EN, 2 GND, 3 SW, 4 VIN, 5 PG, 6 FB.
+Two TLV62569PDDCR bucks from +5V: IC2 makes +3V3, IC3 makes +1V1. Pinout (SOT-23-6): 1 EN, 2 GND, 3 SW, 4 VIN, 5 PG, 6 FB.
 
-| Pin / part | U2 (+3V3), starts first | U1 (+1V1) |
+| Pin / part | IC2 (+3V3), starts first | IC3 (+1V1) |
 |---|---|---|
 | 4 VIN | +5V, 10 µF to GND at the pin | same |
 | 2 GND | GND | GND |
 | 3 SW | inductor only (2.2 µH shielded) | same |
 | Inductor out | +3V3, 10 µF to GND | +1V1, 10 µF to GND |
-| R1 (output to FB) | 453 k | **84.5 k** (drawn as R7) |
-| C across R1 | 6.8 pF | 6.8 pF |
-| R2 (FB to GND) | 100 k | 100 k |
-| 1 EN | 10 k to +5V | `PG_+3V3` |
-| 5 PG | `PG_+3V3`, 100 k to +3V3 (as drawn) | not connected (No ERC) |
+| Upper FB resistor (output to FB) | R4 453 k | R7 84.5 k |
+| C across the upper resistor | C36 6.8 pF | C39 6.8 pF |
+| Lower FB resistor (FB to GND) | R5 100 k | R8 100 k |
+| 1 EN | R6 10 k to +5V | `PG_+3V3` |
+| 5 PG | `PG_+3V3`, R3 100 k to +3V3 | not connected (No ERC) |
+| Output to rail | direct (test pad TP5) | through solder bridge **SB1** to +1V1 (test pad TP10 on the FPGA side) |
 
-U2, TLV75525PDBVR (SOT-23-5, fixed 2.5 V; U3 is the RP2040): IN = +3V3, EN tied to IN, OUT = +2V5. 1 µF at IN and at OUT (check the datasheet for the minimum output capacitor).
+IC6, TLV75525PDBVR (SOT-23-5, fixed 2.5 V, footprint `SOT95P280X145-5N`; pins 1 IN, 2 GND, 3 EN, 4 NC, 5 OUT): IN = +3V3, EN tied to IN, OUT = +2V5 (test pad TP6), C41 1 µF at IN, C42 1 µF at OUT. FB1 then feeds `+2V5_AUX`: leaving FB1 off works as the bring-up bridge for VCCAUX. Test pad TP4 on +5V.
 
-- V_OUT = 0.6 V x (1 + R1/R2). 84.5 k / 100 k gives 1.107 V (limits 1.045-1.155 V), closer to the 1.10 V centre than 82 k.
+- V_OUT = 0.6 V x (1 + upper/lower). IC2: 453 k / 100 k = 3.32 V. IC3: 84.5 k / 100 k gives 1.107 V (limits 1.045-1.155 V), closer to the 1.10 V centre than 82 k.
 - SW only goes to the inductor. The output rail is the other end of the inductor.
-- `PG_+3V3` is the sequencing link: U2's PG holds U1 off until 3.3 V is above 95 %. The ECP5 wants VCCIO before or together with VCC and VCCAUX. PG is open drain, so the 100 k pull-up is required. It goes to +3V3 (the rail being watched), so no divider is needed: the pin never sees more than 3.3 V, and while +3V3 is down the pull-up gives 0 V, which also holds U1 off.
-- U3 runs from +3V3, so 2.5 V comes up with 3.3 V.
+- `PG_+3V3` is the sequencing link: IC2's PG holds IC3 off until 3.3 V is above 95 %. The ECP5 wants VCCIO before or together with VCC and VCCAUX. PG is open drain, so the 100 k pull-up is required. It goes to +3V3 (the rail being watched), so no divider is needed: the pin never sees more than 3.3 V, and while +3V3 is down the pull-up gives 0 V, which also holds IC3 off.
+- IC6 runs from +3V3, so 2.5 V comes up with 3.3 V.
+- **SB1 (+1V1 bring-up bridge)**: sits between IC3's output (L2, C38, R7) and the FPGA VCC pins. The feedback divider is on the regulator side, so with SB1 open IC3 still regulates and 1.1 V can be measured at C38/SB1 before the FPGA ever sees it. Close SB1 only after it reads 1.05-1.15 V. SB1 carries the whole core current (up to ~1 A): wide pads.
+- No bridge on +3V3: check it (TP5) on the bare board, before the FPGA, RP2040 and HyperRAM are soldered.
 ### USB-C input (Power.SchDoc)
 
-Receptacle J1: GCT USB4110-GF-A (USB 2.0, 16 pins).
+Receptacle J1: GCT USB4110-GF-A (USB 2.0, 16 pins + 4 shell pins), SamacSys symbol and footprint `USB4110GFA` (replaced 2026-12-03). The symbol has separate pins A1, A12, B1, B12 (GND), A4/A9/B4/B9 (VBUS) and MP1-MP4 (shell); all are wired.
 
 ```
 J1 VBUS --+-- D2 USBLC6-4SC6 pin 5 (Vbus)
@@ -61,11 +65,11 @@ J1 D+ (A6+B6) -- D2 pin 1 (I/O1) -- USB_DP --> harness USB_Data to MCU (27 Ω, R
 J1 D- (A7+B7) -- D2 pin 3 (I/O2) -- USB_DN --> harness USB_Data to MCU (27 Ω, RP2040 pin 46)
 J1 CC1 -- D2 pin 6 (I/O4), R9 5.1 k to GND
 J1 CC2 -- D2 pin 4 (I/O3), R10 5.1 k to GND
-J1 SBU1, SBU2 -- open (No ERC)
-J1 GND, shell (MNT 1-4) -- GND (drawn)
+J1 SBU1 (A8), SBU2 (B8) -- open (No ERC)
+J1 GND (A1, A12, B1, B12), shell (MP1-MP4) -- GND (drawn)
 ```
 
-| Ref | Part (example, check DigiKey stock) | Why |
+| Ref | Part (check Mouser stock) | Why |
 |---|---|---|
 | F1 | Bourns MF-MSMF050-2 (1812, 0.5 A hold, ~1 A trip) | Limits a short on the board to what the USB port is allowed to give. Drop is ~0.15-0.3 V at 300 mA, fine for the 2.5 V minimum input of the bucks. |
 | D3 | Littelfuse SMF5.0A (SOD-123FL, 5.0 V standoff, 6.4 V breakdown) | Clamps ESD and surges on VBUS. Placed **after** the fuse: with a faulty charger (9-12 V) the TVS conducts hard and trips the PTC, instead of burning itself. |
@@ -84,7 +88,6 @@ Notes:
 - Shield to GND directly is fine for a bench board without a metal case. Optional: footprint for 1 MΩ parallel 4.7 nF instead, if EMC testing ever matters.
 - Upgrade (~$1 instead of ~$0.30): an eFuse with overvoltage cutoff (TI TPS259xx family) replaces F1 and D2 and actually cuts off at ~6 V.
 
-- If 0 Ω bring-up jumpers are added, they go between the regulator output and the rail, with R1 on the regulator side.
 
 ## 1. FPGA power (FPGA.SchDoc)
 
@@ -124,25 +127,25 @@ Source: FPGA-TN-02038 (ECP5 hardware checklist) tables 6.1-6.3. All pull-ups go 
 | Pin | Name | Connection | Why |
 |---|---|---|---|
 | 62 | CFG_0 | GND (via harness `CFG` to Config_prog) | CFG[2:0] = 010 = Master SPI: the FPGA reads the flash itself |
-| 59 | CFG_1 | 4.7 k pull-up | |
+| 59 | CFG_1 | R56 4.7 k pull-up | |
 | 58 | CFG_2 | GND | |
-| 57 | PROGRAMN | 4.7 k pull-up, button to GND | Low = start a new configuration. Replaces the T20 supervisor and CRESET_N. |
-| 55 | INITN | 4.7 k pull-up + test point | Low during initialisation; low after configuration = CRC error |
-| 56 | DONE | 4.7 k pull-up; LED: +3V3, 1 k, LED, DONE. Test point. | High = configured. The LED is on while configuring or if it failed (same idea as the T20 CDONE LED). |
+| 57 | PROGRAMN | R33 4.7 k pull-up, S1 button to GND, test pad TP3 | Low = start a new configuration. Replaces the T20 supervisor and CRESET_N. |
+| 55 | INITN | R34 4.7 k pull-up, test pad TP1 | Low during initialisation; low after configuration = CRC error |
+| 56 | DONE | R25 4.7 k pull-up; LED1: +3V3, R24 1 k, LED1, DONE. Test pad TP2. | High = configured. LED1 is on while configuring or if it failed, off when done (intended). The other way round (LED from DONE to GND) would clamp DONE at the LED's ~1.8 V, below the 2.0 V input-high level, and the FPGA could never finish its start-up. |
 | 54 | CCLK / MCLK | to flash CLK through 33 Ω near the FPGA; 1 k pull-up | FPGA drives the flash clock in Master SPI |
 | 49 | PB15A, CSSPIN | to flash /CS; 4.7-10 k pull-up near the flash | Flash chip select |
 | 47 | PB11B, MOSI/D0 | to flash DI/IO0 | |
 | 46 | PB11A, MISO/D1 | to flash DO/IO1 | Also the second data line in dual SPI |
-| 63 | TCK | 4.7 k pull-down; RP2040 GPIO18 (100 Ω); 2x3 header | |
-| 61 | TDI | 4.7 k pull-up; RP2040 GPIO16 (100 Ω); 2x3 header | |
-| 64 | TMS | 4.7 k pull-up; RP2040 GPIO19 (100 Ω); 2x3 header | |
-| 60 | TDO | 4.7 k pull-up; RP2040 GPIO17 (100 Ω); 2x3 header | |
+| 63 | TCK | R26 4.7 k pull-down; RP2040 GPIO18 (R37 100 Ω); J5 pin 3 | |
+| 61 | TDI | R31 4.7 k pull-up; RP2040 GPIO16 (R39 100 Ω); J5 pin 4 | |
+| 64 | TMS | R30 4.7 k pull-up; RP2040 GPIO19 (R38 100 Ω); J5 pin 6 | |
+| 60 | TDO | R32 4.7 k pull-up; RP2040 GPIO17 (R40 100 Ω); J5 pin 5 | |
 
 - No supervisor: the internal power-on reset waits for VCC ≥ 0.9 V, VCCAUX ≥ 2.0 V and VCCIO8 ≥ 0.95 V.
 - JTAG pins run at VCCIO8 (3.3 V).
 - Bank 8's other dual-purpose pins (39, 40, 41, 44, 45, 48, 50, 51, 52) are user I/O after configuration. Use them for non-critical signals only.
 - Don't drive FPGA pins before VCCIO is up: current flows through the ESD diodes into the rail. This happens easily with an external JTAG adapter still plugged in on an unpowered board. The on-board RP2040 is safe: it runs from the board +3V3.
-- PROGRAMN, DONE and INITN also go to the RP2040 (section 3a): PROGRAMN through a 1 k (fitted after a firmware check), DONE and INITN as sense inputs.
+- PROGRAMN, DONE and INITN also go to the RP2040 (section 3a): PROGRAMN through R41 1 k (fitted; the firmware drives GPIO20 open-drain), DONE and INITN as sense inputs.
 
 ## 3. Configuration flash (Config_prog.SchDoc)
 
@@ -172,7 +175,7 @@ Replaces the FT231XS-R (2026-12-02: no stock at Mouser, backorder not possible).
 
 Raspberry Pi RP2040 (QFN-56, 7 x 7 mm, 0.4 mm pitch, ground pad) running the open-source [pico-dirtyJtag](https://github.com/phdussud/pico-dirtyJtag) firmware (MIT). The PC sees one USB device with three functions: a DirtyJTAG JTAG interface (openFPGALoader `-c dirtyJtag`, UrJTAG `cable dirtyjtag`) and two COM ports (USB-UART bridges). JTAG and UART work at the same time.
 
-### RP2040 connection guide (U?, Raspberry Pi SC0914 = RP2040; SC091413 = 13" reel, SC0914(7) = 7" reel, same chip)
+### RP2040 connection guide (U3, Raspberry Pi SC0914 = RP2040; SC091413 = 13" reel, SC0914(7) = 7" reel, same chip)
 
 Sources, checked 2026-12-02: RP2040 Datasheet (pin list, section 5.5; reset states; ADC_AVDD section 2.9.5) and "Hardware design with RP2040" (minimal design, chapter 2). GPIO numbers follow pico-dirtyJtag's default Pico pinout where possible, so the firmware change is one new `BOARD_TYPE` in `dirtyJtagConfig.h`.
 
@@ -181,46 +184,46 @@ Every package pin (QFN-56; pin 57 = ground pad):
 | Pin | Name | Connection |
 |---|---|---|
 | 1 | IOVDD | +3V3, 100 nF |
-| 2 | GPIO0 | test pad |
-| 3 | GPIO1 | test pad |
-| 4 | GPIO2 | test pad |
-| 5 | GPIO3 | test pad |
+| 2 | GPIO0 | `RP_D0` via R58 100 Ω → FPGA 3 (bank 7), aux bus data, bidirectional |
+| 3 | GPIO1 | `RP_D1` via R59 100 Ω → FPGA 4 (bank 7) |
+| 4 | GPIO2 | `RP_D2` via R60 100 Ω → FPGA 5 (bank 7) |
+| 5 | GPIO3 | `RP_D3` via R61 100 Ω → FPGA 6 (bank 7) |
 | 6 | GPIO4 (UART1 TX) | `UART2_RX` (into the FPGA, bank 8 pool) |
 | 7 | GPIO5 (UART1 RX) | `UART2_TX` (out of the FPGA, bank 8 pool) |
-| 8 | GPIO6 | test pad |
-| 9 | GPIO7 | test pad |
+| 8 | GPIO6 | `RP_CLK` → FPGA 7 (bank 7), aux bus clock, driven by the RP2040 |
+| 9 | GPIO7 | `RP_STB` → FPGA 10 (bank 7), aux bus strobe/direction |
 | 10 | IOVDD | +3V3, 100 nF |
 | 11 | GPIO8 (SPI1 RX) | `RP_SPI_MISO` (FPGA → RP2040, bank 8 pool) |
-| 12 | GPIO9 (SPI1 CSn) | `RP_SPI_CS_N` (bank 8 pool) |
+| 12 | GPIO9 (SPI1 CSn) | `RP_SPI_CS_N` → FPGA 48, R57 10 k pull-up to +3V3 (see below) |
 | 13 | GPIO10 (SPI1 SCK) | `RP_SPI_SCK` (bank 8 pool) |
 | 14 | GPIO11 (SPI1 TX) | `RP_SPI_MOSI` (RP2040 → FPGA, bank 8 pool) |
 | 15 | GPIO12 (UART0 TX) | `UART_RX` (into the FPGA, bank 7) |
 | 16 | GPIO13 (UART0 RX) | `UART_TX` (out of the FPGA, bank 7) |
-| 17 | GPIO14 | test pad |
-| 18 | GPIO15 | test pad |
+| 17 | GPIO14 | `RP_IRQ` ← FPGA 12 (bank 7), FPGA → RP2040 interrupt (frame ready) |
+| 18 | GPIO15 | `RP_SPARE` ↔ FPGA 13 (bank 7), spare |
 | 19 | TESTEN | GND (factory test pin) |
 | 20 | XIN | crystal pin 1; 15 pF C0G to GND |
 | 21 | XOUT | 1 k in series to crystal pin 3; 15 pF C0G to GND on the crystal side of the 1 k |
 | 22 | IOVDD | +3V3, 100 nF |
-| 23 | DVDD | from VREG_VOUT (pin 45), 100 nF |
-| 24 | SWCLK | SWD pad/header (internal pull-up) |
-| 25 | SWD | SWD pad/header (internal pull-up) |
-| 26 | RUN | test pad (+ optional reset button to GND). Internal pull-up; an external 10 k pull-up is optional |
+| 23 | DVDD | from VREG_VOUT (pin 45), 100 nF; test pad TP13 on `RP_DVDD_1v1` |
+| 24 | SWCLK | test pad TP14 (internal pull-up) |
+| 25 | SWD | test pad TP15 (internal pull-up) |
+| 26 | RUN | test pad TP11 (short to a GND pad to reset the RP2040). Internal pull-up |
 | 27 | GPIO16 (TDI) | FPGA TDI (61) through 100 Ω |
 | 28 | GPIO17 (TDO) | FPGA TDO (60) through 100 Ω |
 | 29 | GPIO18 (TCK) | FPGA TCK (63) through 100 Ω |
 | 30 | GPIO19 (TMS) | FPGA TMS (64) through 100 Ω |
-| 31 | GPIO20 (DirtyJTAG RST) | `PROGRAMN` (57) through 1 k, **not fitted** until the firmware's idle level is checked |
-| 32 | GPIO21 (TRST) | test pad (the ECP5 has no TRST) |
+| 31 | GPIO20 (DirtyJTAG RST) | `PROGRAMN` (57) through R41 1 k, fitted. Firmware must drive it **open-drain** (watch_out_for.md) |
+| 32 | GPIO21 (TRST) | open (the ECP5 has no TRST) |
 | 33 | IOVDD | +3V3, 100 nF |
 | 34 | GPIO22 | `DONE` (56), sense input |
 | 35 | GPIO23 | `INITN` (55), sense input |
-| 36 | GPIO24 | test pad |
-| 37 | GPIO25 | status LED: 1 k, LED, GND (firmware default LED pin) |
-| 38 | GPIO26 / ADC0 | +1V1 through 1 k, 100 nF to GND |
-| 39 | GPIO27 / ADC1 | +2V5 through 1 k, 100 nF to GND |
-| 40 | GPIO28 / ADC2 | +5V through 10 k (top) / 10 k (bottom), 100 nF to GND |
-| 41 | GPIO29 / ADC3 | test pad (spare ADC, e.g. an NTC near the Thermal-44) |
+| 36 | GPIO24 | open |
+| 37 | GPIO25 | status LED: R62 1 k, LED2, GND (pico-dirtyJtag blinks it on traffic) |
+| 38 | GPIO26 / ADC0 | open (planned: +1V1 through 1 k, 100 nF; not drawn) |
+| 39 | GPIO27 / ADC1 | open (planned: +2V5 through 1 k, 100 nF; not drawn) |
+| 40 | GPIO28 / ADC2 | open (planned: +5V through 10 k / 10 k, 100 nF; not drawn) |
+| 41 | GPIO29 / ADC3 | open |
 | 42 | IOVDD | +3V3, 100 nF |
 | 43 | ADC_AVDD | +3V3, 100 nF close to the pin |
 | 44 | VREG_VIN | +3V3, 1 µF close to the pin |
@@ -242,9 +245,9 @@ Boot flash (IC4, AT25SF321B-SSHB-T, the same part as the FPGA config flash; on C
 
 **boot2 for this flash:** the RP2040 boot ROM copies a 256-byte second stage (boot2) from the flash, which switches the flash into quad XIP mode. Part of that is setting the flash's QE (quad enable) status bit, and vendors do that with different commands. The Pico SDK default `boot2_w25q080` does it the Winbond way and may not work on the AT25SF321B, and then the RP2040 never runs the firmware. Build with `PICO_DEFAULT_BOOT_STAGE2=boot2_generic_03h` (plain 03h reads, works with any SPI flash, slower; fine for pico-dirtyJtag) or `boot2_at25sf128a`. The UF2 bootloader (BOOTSEL) lives in ROM, so a wrong boot2 is never a brick: hold BOOTSEL and reflash.
 
-Crystal (Y?, ABRACON ABM8-272-T3, 3.2 x 2.5 mm, 4 pads): pins 1 and 3 are the crystal, pins 2 and 4 to GND.
+Crystal (Y2, ABRACON ABM8-272-T3, 3.2 x 2.5 mm, 4 pads): pins 1 and 3 are the crystal, pins 2 and 4 to GND.
 
-Support parts in one place: 9 x 100 nF (6 IOVDD, 2 DVDD, USB_VDD; ADC_AVDD is the 10th), 2 x 1 µF (VREG_VIN, VREG_VOUT), 2 x 15 pF C0G, 1 k (XOUT), 2 x 27 Ω, 1 k + button (BOOTSEL), 10 k DNF (QSPI_SS), 1 k + LED (GPIO25).
+Support parts in one place: 100 nF on each supply pin (C51-C61), C50/C62 1 µF (VREG_VOUT, VREG_VIN), C49/C53 15 pF C0G, R28 1 k (XOUT), R35/R36 27 Ω, R17 1 k + S2 (BOOTSEL), R29 10 k DNF (QSPI_SS), R62 1 k + LED2 (GPIO25), R57 10 k (`RP_SPI_CS_N` pull-up), R58-R61 100 Ω (aux bus data).
 
 Why the less obvious parts:
 - **Crystal: use exactly the ABM8-272-T3, 15 pF and 1 k.** The design guide's numbers: the crystal wants 10 pF load; two 15 pF in series give 7.5 pF, plus about 3 pF from traces and pins, gives about 10.5 pF. The crystal's ESR is at most 50 Ω, and the 1 k on XOUT limits the drive so the crystal isn't over-driven at 3.3 V. Raspberry Pi says any other crystal or values need temperature testing. A wrong crystal starts slowly or not at all, and USB then fails to enumerate. Keep XIN/XOUT traces short: their capacitance is part of the 10 pF.
@@ -254,11 +257,19 @@ Why the less obvious parts:
 - **Ground pad**: the RP2040's pad is smaller than most QFN-56 pads, and standard CAD footprints can be wrong. Use the footprint from the datasheet (section 5.1.2), not a generic one. The small pad also leaves room to route between the pad and the pins, and makes hot-air soldering easier.
 - **Fault-tolerant GPIOs**: GPIO0-25 are "FT": very little current flows into them below 3.63 V even when the RP2040 is unpowered. So the FPGA driving `UART_RX`/`TDO` into an unpowered RP2040 doesn't back-power it. **GPIO26-29 (the ADC pins) are not FT**: they have a diode to IOVDD. Here that's harmless, because +3V3 starts first and +2V5/+1V1 come after it; only the +5V divider can push ~0.4 mA into the +3V3 rail during its ramp. Don't connect anything to these pins that can be up while +3V3 is down.
 - **ADC reference**: the RP2040 ADC has no internal reference; it measures against ADC_AVDD (+3V3). So +3V3 can't be measured (it would always read full scale), and the other rails are only as accurate as +3V3 (±2-3 %). Good enough to see a rail missing or sagging. The RP2040 also has an internal temperature sensor (ADC4) for free.
-- **PROGRAMN from GPIO20**: lets the PC restart FPGA configuration. Risk: if the firmware drives this pin low at power-up, the FPGA never configures. Leave the 1 k unfitted, read `pio_jtag.c`/`dirtyJtag.c` for the RST pin's idle level (or measure it), then fit. The 1 k also protects the GPIO if the PROGRAMN button is pressed while the GPIO drives high.
-- **DONE/INITN sense, ADC, SPI link**: not used by stock pico-dirtyJtag. They cost a few traces and make later firmware features possible (REQUIREMENTS.md section 7).
+- **PROGRAMN from GPIO20**: lets the PC restart FPGA configuration. Risk: a push-pull GPIO20 driving low holds the FPGA in reset; R33 can't overpower it. Decision (2026-12-03): R41 is fitted and the custom firmware drives `PIN_RST` open-drain (output 0 for low, input otherwise, R33 pulls high). Never flash the stock Pico `.uf2` with R41 fitted. The 1 k also protects the GPIO if S1 is pressed while the pin drives. Details in watch_out_for.md.
+- **R57, 10 k pull-up on `RP_SPI_CS_N`**: every RP2040 GPIO starts with a weak pull-down, and the stock firmware never touches GPIO9. FPGA pin 48 is also the ECP5's slave-SPI chip select (SN/CSN), so without the pull-up the FPGA would see "slave SPI selected" for as long as the RP2040 leaves the pin alone. The 10 k wins over the ~50-80 k pull-down.
+- **DONE/INITN sense, SPI link, aux bus**: not used by stock pico-dirtyJtag. They cost a few traces and make later firmware features possible (REQUIREMENTS.md section 7).
+
+Aux bus RP2040 ↔ FPGA (added 2026-12-03), 8 lines in harness `RPi_Link`:
+- `RP_D0`-`RP_D3` on GPIO0-3: PIO `in`/`out` instructions move a group of **consecutive** GPIO numbers, so the data lines must be GPIO0-3 in order. The FPGA side can be swapped freely at layout.
+- `RP_CLK` (GPIO6) is driven by the RP2040. The FPGA samples it in the 100 MHz domain (2-flip-flop synchroniser + edge detect), so it needs no clock pin. Keep it at 25 MHz or below.
+- `RP_STB` (GPIO7): frame/direction strobe. `RP_IRQ` (GPIO14): FPGA tells the RP2040 that a frame is ready, so the RP2040 waits on an edge instead of polling. `RP_SPARE` (GPIO15): unassigned.
+- R58-R61 (100 Ω, placed at the RP2040) on the data lines: both chips can drive them, and the resistors limit a fight (HDL or firmware bug) to ~16 mA. Position doesn't matter for that; at 25 MHz they don't slow the edges noticeably.
+- What it is for: the existing SPI link already reaches ~7 MB/s, more than USB full speed (~1 MB/s), so the bus does not make frames to the PC faster. It gives a second, independent channel (SPI for control registers, bus for frames, no arbitration needed), the `RP_IRQ` frame-ready signal, and a spare line for later ideas.
 
 Firmware setup (once):
-- New `BOARD_TYPE` in `dirtyJtagConfig.h` with the pins above, `CDC_UART_INTF_COUNT 2`.
+- The pins match pico-dirtyJtag's default `BOARD_PICO` exactly (checked 2026-12-03 in `dirtyJtagConfig.h`: TDI 16, TDO 17, TCK 18, TMS 19, RST 20, LED 25, UART0 12/13, UART1 4/5, `CDC_UART_INTF_COUNT 2`). No pin changes needed; rebuild only for boot2 (above) and the USB power setting.
 - In `usb_descriptors.c`, set the configuration's max power to 500 mA (the board draws ~300 mA; this replaces the FT_PROG step).
 - Build with the Pico SDK → `dirtyJtag.uf2`. Hold BOOTSEL, plug in USB, copy the file to the drive that appears.
 - Windows: install WinUSB with Zadig on the **DirtyJTAG interface only**; leave both CDC (COM port) interfaces on the Windows serial driver.
@@ -268,7 +279,7 @@ Firmware setup (once):
 
 ### External JTAG header
 
-2x3 2.54 mm header, for an external adapter (e.g. FT2232H/FT232H for Lattice Diamond Programmer or Reveal) or as a fallback if the RP2040 isn't working yet.
+J5, 2x3 2.54 mm header (Würth 61300621121), for an external adapter (e.g. FT2232H/FT232H for Lattice Diamond Programmer or Reveal) or as a fallback if the RP2040 isn't working yet.
 
 | Pin | Signal | Pin | Signal |
 |---|---|---|---|
@@ -276,8 +287,8 @@ Firmware setup (once):
 | 3 | TCK | 4 | TDI |
 | 5 | TDO | 6 | TMS |
 
-- 100 Ω series resistors on TCK, TMS and TDI from the header. With the 100 Ω on the RP2040 side, two drivers can't short each other. Still, leave the RP2040's USB unplugged or the firmware idle while an external adapter is in use.
-- Replace the old SSK05-BH-254-B13 programming header with this one.
+- Drawn without series resistors on the header side; the 100 Ω on the RP2040 side (R37-R40) still limit the current if both drive. Leave the RP2040's USB unplugged or its firmware idle while an external adapter is in use.
+- Pin 1 is +3V3 for the adapter to sense the voltage only. Don't use an adapter that supplies power on that pin.
 
 ## 4. HyperRAM: W956A8MBYA5I (Memory.SchDoc)
 
@@ -322,7 +333,7 @@ FPGA HR_CK --[33 Ω]-- HR_CK_R -- CK     (resistor within ~5 mm of the FPGA pin)
 - Never swap DQ lines at the RAM: commands and addresses use DQ7-0.
 - Footprint: NSMD pads 0.35-0.40 mm, 1.0 mm pitch, no vias in pads, outline on silk for placement by eye. ENIG finish.
 - Ball map from datasheet section 3 (top view), A1 corner checked.
-- Test points on `HR_CK_R`, `HR_RWDS` and `HR_DQ0`.
+- No test points on the HyperRAM lines (not drawn). If added later: tiny pads directly on the trace, no stub.
 - Controller: wait 150 µs after power-up, set CR0 (fixed latency, lowest initial latency for the CK used), keep bursts under tCSM = 4 µs (~400 B at 50 MHz, ~800 B at 100 MHz).
 
 ## 5. Pin plan for the other groups
@@ -357,8 +368,8 @@ Y1 OUT (3) --[R 33 Ω at Y1]-- net CLK25 -- U1 pin 69 (PR47C, LRC_GPLL0T_IN, ban
 
 | Part | Value | Note |
 |---|---|---|
-| Y1 | 25 MHz, 3.3 V, CMOS, ±50 ppm, 3.2 x 2.5 mm | e.g. ECS-3225MV-250-BN-TR (ECS) or SiT8008 (SiTime, MEMS); check DigiKey stock. 5.0 x 3.2 mm if the 3225 pads are too small |
-| FB | 600 Ω @ 100 MHz, 0603 | placeholder like FR1 until chosen; a 10 Ω resistor also works |
+| Y1 | 25 MHz, 3.3 V, CMOS, ±50 ppm, 3.2 x 2.5 mm | e.g. ECS-3225MV-250-BN-TR (ECS) or SiT8008 (SiTime, MEMS); check Mouser stock. 5.0 x 3.2 mm if the 3225 pads are too small |
+| FB3 | ferrite bead, 0603 (BLM18 series, as FB1/FB2) | a 10 Ω resistor also works |
 | C | 100 nF + 1 µF, 0603 | at pin 4 |
 | R | 33 Ω, 0603 | right at the oscillator output (not at the FPGA) |
 
@@ -386,15 +397,19 @@ HDL: `ecppll -i 25 -o 100 -n pll_sys -f pll_sys.v` gives the EHXPLLL wrapper; se
 
 ### Cameras (Cameras.SchDoc)
 
-As drawn (2026-12-02): one 2x20 header P1 (Würth 61203921621) carries both modules. OV7670 on pins 1-18 (1 power, 2 GND, 7 PCLK through R15, 8 XCLK through R16), Thermal-44 on 21 (power), 23 (GND) and odd pins 25-39. Pins 19, 20, 22 and the even pins 24-40 are open. Suggestion: tie the open pins to GND if the cable/adapter end allows it, since 2 GND pins is few for 10 lines switching together. Net names on the sheet are the harness entry names (`OV7670_D0`, `THERMAL_SCLK`, ...); the lower-case names in the tables below are the HDL names.
+As drawn (2026-12-03): two Würth WR-PHD 2x12 2.54 mm sockets (61302421821), J4 for the OV7670 and J3 for the Thermal-44. The camera modules plug straight in. (The earlier single 2x20 header P1 was removed.)
+- J4 (OV7670): pin 1 `+3V3_DEVICE`, 2 GND, 3 SCL, 4 SDA, 5 VSYNC, 6 HREF, 7 PCLK through R15, 8 XCLK through R16, 9-16 D7-D0, 17 RESET, 18 PWDN. Pins 19-24 open.
+- J3 (Thermal-44): pin 1 `+3V3_DEVICE`, 2 GND, then the odd pins: 3 MOSI, 5 MISO, 7 SCLK, 9 CS, 11 SCL, 13 SDA, 15 DRDY, 17 RST. Even pins 4-24 and 19-23 open.
+- Each module has a single GND pin for up to 10 lines switching together. If the module side allows it, tie unused pins to GND: the return current then has a short path and the module ground bounces less.
+- Net names on the sheet are the harness entry names (`OV7670_D0`, `THERMAL_SCLK`, ...); the lower-case names in the tables below are the HDL names.
 
-Header order matches the modules. Both cameras run from `+3V3_DEVICE` (+3V3 through FR2 and C43 10 µF, C44 100 nF; the plan below calls it `+3V3_CAM`, and a separate bead for the thermal sensor is not drawn). 4.7 k pull-ups to `+3V3_CAM` on `sioc`, `siod`, `thermal_scl` and `thermal_sda`: SCCB and I2C are open-drain, so nothing else drives the line high. 22–33 Ω on `xclk` near the FPGA and on `pclk` near the camera.
+Both cameras run from `+3V3_DEVICE`: +3V3 through FB2 (BLM18 bead), C43 10 µF, C44 100 nF. No separate bead for the thermal sensor. 4.7 k pull-ups to `+3V3_DEVICE`: R13/R14 on the OV7670 SCL/SDA, R11/R12 on the thermal SCL/SDA (SCCB and I2C are open-drain, so nothing else drives the line high). R16 33 Ω on `xclk` near the FPGA, R15 33 Ω on `pclk` near the camera.
 
 OV7670. D0–D7 follow the pin numbers, skipping 137 and 138 (VCCIO0, GND).
 
 | Header | Net | FPGA pin | Pad | Direction |
 |---|---|---|---|---|
-| 3.3V | +3V3_CAM | — | — | power |
+| 3.3V | +3V3_DEVICE | — | — | power |
 | GND | GND | — | — | power |
 | D0 | `d[0]` | 133 | PT15B, bank 0 | in |
 | D1 | `d[1]` | 134 | PT15A, bank 0 | in |
@@ -418,7 +433,7 @@ OV7670. D0–D7 follow the pin numbers, skipping 137 and 138 (VCCIO0, GND).
 - Not decided; drawing them costs only board space near the header.
 - Carry the Basys 3 XDC drive settings into the LPF: the thermal outputs (`thermal_sclk`, `thermal_mosi`, `thermal_cs_n`) were `SLEW SLOW DRIVE 4`, which is `SLEWRATE=SLOW DRIVE=4` in the LPF.
 
-Thermal-44 / MI48. Pins 110–117 in header order. The 24C02 (address 0x50, A0–A2 to GND) shares `thermal_scl` and `thermal_sda`; check the MI48 address is not 0x50.
+Thermal-44 / MI48. Pins 110–117 in header order. No EEPROM shares the thermal I2C bus (the 24C02 was dropped); settings can live in the RP2040 flash instead.
 
 | Header | Net | FPGA pin | Pad | Direction |
 |---|---|---|---|---|
@@ -431,7 +446,7 @@ Thermal-44 / MI48. Pins 110–117 in header order. The 24C02 (address 0x50, A0�
 | MISO | `thermal_miso` | 116 | PT58A, bank 1 | in |
 | MOSI | `thermal_mosi` | 117 | PT56B, bank 1 | out |
 | GND | GND | — | — | power |
-| VCC | +3V3_CAM | — | — | power |
+| VCC | +3V3_DEVICE | — | — | power |
 
 ### VGA (Video.SchDoc)
 
@@ -482,7 +497,7 @@ Local nets on Video.SchDoc: `VGA_RED`, `VGA_GREEN`, `VGA_BLUE` (DAC summing node
 
 ### Removed: buttons, LEDs, Pmod (UI_Control.SchDoc)
 
-Removed 2026-12-02. The only user I/O left is the RP2040 UARTs and the DONE LED. Worth reconsidering: 1-2 LEDs and 1 button on free bank 7 pins (3-7, 10-14) cost a few cents. A blinking LED shows that a bitstream runs, without the RP2040 or UART. If a Pmod header comes back: 200 Ω in series on every signal at the header (limits shorts and back-powering to ~16 mA), pins from bank 3.
+Removed 2026-12-02. User I/O on the board: the PC through the RP2040 (two UARTs, SPI, aux bus), LED1 (DONE, lit until configured), LED2 (RP2040 activity) and the PROGRAMN/BOOTSEL buttons. No LED driven by the FPGA itself: a blinking-LED test needs the UART or `RP_SPARE`. If a Pmod header comes back: 200 Ω in series on every signal at the header (limits shorts and back-powering to ~16 mA), pins from bank 3.
 
 ### Pools
 
@@ -490,13 +505,14 @@ Removed 2026-12-02. The only user I/O left is the RP2040 UARTs and the DONE LED.
 |---|---|---|
 | VGA | 18, 19, 22-28, 30, 31, 33-35 (table above) | 6 |
 | RP2040 UART0 (`UART_TX`, `UART_RX`, harness `RPi_Link`) | 1, 2 | 7 |
+| RP2040 aux bus (`RP_D0`-`RP_D3`, `RP_CLK`, `RP_STB`, `RP_IRQ`, `RP_SPARE`, harness `RPi_Link`) | 3-7, 10, 12, 13 | 7 |
 | HyperRAM | 88-95, 97-99, 102 | 2 |
 
 ### Spare
 
 | Pins | Bank | Notes |
 |---|---|---|
-| 3, 4, 5, 6, 7, 10, 11, 12, 13, 14 | 7 | free since UI_Control was removed (buttons/LEDs if added back) |
+| 11, 14 | 7 | free. 14 is PCLKC7_0 (complement half of a clock pair: not a single-ended clock input). Pins 3-7, 10, 12, 13 are the RP2040 aux bus (section 3a) |
 | 67, 71, 72, 73, 74, 76, 77, 78 | 3 | free since the Pmod was removed |
 | 126, 127 | 1 | 127 is next to `pclk`; leave both free |
 | 103, 104, 105, 106, 107, 108 | 2 | 108 is S0_IN (unused function) |
@@ -505,8 +521,8 @@ Removed 2026-12-02. The only user I/O left is the RP2040 UARTs and the DONE LED.
 | 37 | 6 | alternative oscillator input |
 | 50, 51, 52 | 8 | configuration dual-purpose, non-critical signals only. The rest of the bank 8 pool is the RP2040 link (harness `RPi_Link`): 39 `UART2_TX`, 41 `UART2_RX`, 40 `RP_SPI_SCK`, 45 `RP_SPI_MOSI`, 44 `RP_SPI_MISO`, 48 `RP_SPI_CS_N`. Never 46/47/49/54: those are the config flash |
 
-I/O per bank on the TQFP-144: bank 0: 10, bank 1: 16, bank 2: 18, bank 3: 15, bank 6: 15, bank 7: 12, bank 8: 12 (98 total). Used 2026-12-02: 62 (cameras 24, HyperRAM 12, VGA 14, RP2040 link 8, config flash 3, clock 1); free 36.
+I/O per bank on the TQFP-144: bank 0: 10, bank 1: 16, bank 2: 18, bank 3: 15, bank 6: 15, bank 7: 12, bank 8: 12 (98 total). Used 2026-12-03: 70 (cameras 24, HyperRAM 12, VGA 14, RP2040 link 16, config flash 3, clock 1); free 28.
 
 ## 6. Removed with the T20
 
-Delete from the schematic: the T20 symbol, VCCA filters (FB1-3 placeholders, C28-C33, `+1V2_PLL_FBx` nets), REF_RES, TEST_N, CBUS0-2 and CSI pull-ups, NSTATUS pull-up and test point, CDONE/CRESET_N circuits, the APX811-31UG-7 supervisor, the SSK05-BH-254-B13 programming header (replaced by the on-board RP2040 programmer and a 2x3 JTAG header), any separate UART header, and the ports `GPIOR_CBUS0-2`, `GPIOR_NSTATUS`, `GPIOR_TEST_N`, `REF_RES`, `CFG_CSI`, `CFG_CDI2`, `CFG_CDI3`, `CDONE`, `CRESET_N`. Rename `PS_*` ports to `HR_*`.
+All T20 parts, nets and ports are gone (checked 2026-12-03). The FPGA was the Efinix T20Q144 until 2026-11-30; see REQUIREMENTS.md section 2.
