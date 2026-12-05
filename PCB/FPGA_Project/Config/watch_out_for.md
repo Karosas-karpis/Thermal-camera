@@ -33,3 +33,15 @@ Risks that don't show up as schematic errors: firmware, power-up states, parts t
 
 - **Risk:** a pin end or net label placed directly on a harness entry, without a wire, may not join the harness signal (it happened to `RP_D0`/`RP_D2` on 2026-12-03). The compile gave no error for it.
 - **Check:** after any harness change, click the net in the Navigator and confirm it lists pins on both sheets.
+
+## Update From Libraries deletes the passives' footprints
+
+- **What happened (2026-12-05):** the R/C parts are the generic `Resistor`/`Capacitor` from *Simulation Generic Components.IntLib*. In the library they carry only a SIM model; the footprints (`RESC1608X06M`, `CAPC1608X09M`, `CAPC2012X14M`) were added by hand on each placed part. Update From Libraries made the parts match the library and removed those footprints (96 parts, C31-C64 and R1-R62). The next Update PCB then removed the 96 footprints from the PCB, and the one after that failed with 192 × `Unknown Pin` (96 two-pin parts) and no "Add Components" section, because there was no footprint left to add.
+- **Not the cause:** the Unique IDs were unchanged. Component Links does not fix this.
+- **Fix used:** with the project closed, each file was restored from its last good `History/*.Zip` backup (a backup holds the file as it was *before* that save). Broken copies kept in `broken_2026-12-05/`. Altium's Storage Manager (Open, check, then Revert) does the same one file at a time.
+- **Don't:** run Update From Libraries on the generic R/C parts. Long-term fix: own library parts (`R_0603`, `C_0603`, `C_0805`) with the footprint stored in the library part.
+- **Always:** read the ECO before Execute. An unexpected "Remove Components" means something upstream is broken. Commit before every Update PCB.
+
+## Changing a pin assignment
+
+- Move the net labels, never the symbol's pin numbers. Editing a pin number once left U1 with two pins 91 and no pin 94, which would have put HR_DQ4 and HR_DQ6 on one pad.

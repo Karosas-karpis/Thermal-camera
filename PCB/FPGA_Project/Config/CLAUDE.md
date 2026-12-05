@@ -6,6 +6,7 @@
 ## Explanations
 - This is a learning project. Explain the less obvious points: why a part or connection is needed, how it works, what breaks without it.
 - Keep the basics short.
+- Every question is also a learning question. Don't just give the answer or the fix: explain the reasoning (the mechanism, why this option over the others, what goes wrong otherwise), so I can work out similar cases myself next time.
 
 ## Cost and assembly
 - Student project, keep the cost low and prefer cheap parts.
